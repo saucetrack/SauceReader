@@ -23,9 +23,16 @@ After that, updates appear at the top of the app — tap to update, no manual do
 ## Screenshots
 
 <p align="center">
-  <img src="assets/screenshot-browse-chips.jpg" alt="Browsing a source with Popular, Latest, Daily and Filter chips" width="31%" />
-  <img src="assets/screenshot-appearance.jpg" alt="Appearance settings in the SauceTracker navy theme" width="31%" />
-  <img src="assets/screenshot-mal-connect.jpg" alt="Connecting MyAnimeList tracking as SauceReader" width="31%" />
+  <img src="assets/screenshot-source-latest.jpg" alt="Browsing a source with Popular, Latest, Daily, Filter and New chips" width="23%" />
+  <img src="assets/screenshot-smart-search.jpg" alt="Smart search grouping the same title across sources, best copy first" width="23%" />
+  <img src="assets/screenshot-favourites.jpg" alt="Favourites library in the SauceTracker navy theme" width="23%" />
+  <img src="assets/screenshot-reader.jpg" alt="Reading a chapter" width="23%" />
+</p>
+<p align="center">
+  <img src="assets/screenshot-auto-track.jpg" alt="Auto-track on favourite settings per tracker" width="23%" />
+  <img src="assets/feed-preview.webp" alt="Feed of new chapters from your favourites" width="23%" />
+  <img src="assets/manga_details_page-preview.webp" alt="Story details page" width="23%" />
+  <img src="assets/chapters_list-preview.webp" alt="Chapter list with upload dates" width="23%" />
 </p>
 
 ## Highlights
@@ -50,7 +57,6 @@ After that, updates appear at the top of the app — tap to update, no manual do
   tracks it automatically in the background. Only confident matches link themselves;
   anything unsure waits in **Needs your pick** for you to choose, never guessed.
 - **One-tap SauceTracker connect** — sign in on the site, approve, and you're linked.
-  No API keys to copy.
 - **In-app updates** — new versions show at the top of the app; one tap updates.
 - **Backup restore** — bring your library over from Mihon, Komikku or DropSauce backups.
 - Library, history, bookmarks, downloads, and CBZ/ZIP/CBR/PDF comic files, in a
@@ -66,7 +72,7 @@ anime, novels, shows and movies:
   your SauceTracker list as you read.
 - One account, one list: plan, follow and score series on the site, then pick them
   up in the app.
-- Connect in one tap from the app's tracking settings — no API key needed.
+- Connect in one tap from the app's tracking settings.
 
 ## Credits and licence
 

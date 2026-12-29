@@ -27,9 +27,15 @@ data class ChapterListItem(
 		private set
 		get() {
 			if (field != null) return field
-			if (chapter.uploadDate == 0L) return null
+			if (chapter.uploadDate <= 0L) return null
+			// Stored copies may carry epoch-seconds dates from some extensions.
+			val uploadMillis = if (chapter.uploadDate < 1_000_000_000_000L) {
+				chapter.uploadDate * 1000L
+			} else {
+				chapter.uploadDate
+			}
 			field = DateUtils.getRelativeTimeSpanString(
-				chapter.uploadDate,
+				uploadMillis,
 				System.currentTimeMillis(),
 				DateUtils.DAY_IN_MILLIS,
 			)

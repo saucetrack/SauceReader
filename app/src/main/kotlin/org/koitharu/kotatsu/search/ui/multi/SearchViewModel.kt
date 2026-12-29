@@ -362,7 +362,7 @@ class SearchViewModel @Inject constructor(
 	) {
 		val normalizedQuery = SmartSearch.normalizeTitle(query)
 		val candidates = section.list.filter { item ->
-			item.manga.chapters == null && (
+			item.manga.chapters.isNullOrEmpty() && (
 				SmartSearch.normalizeTitle(item.title) == normalizedQuery ||
 					item.manga.altTitles.any { SmartSearch.normalizeTitle(it) == normalizedQuery }
 				)
@@ -377,7 +377,7 @@ class SearchViewModel @Inject constructor(
 			}.getOrNull()
 			if (!isCurrent()) return
 			cacheFlow.update { current ->
-				if (count != null) {
+				if (count != null && count > 0) {
 					current.copy(chapterCounts = current.chapterCounts + (item.id to count))
 				} else {
 					current.copy(unhealthySourceNames = current.unhealthySourceNames + section.source.name)
@@ -486,7 +486,7 @@ class SearchViewModel @Inject constructor(
 					section.list.map { item ->
 						SmartSearchCopy(
 							item = item,
-							chapterCount = chapterCounts[item.id] ?: item.manga.chapters?.size,
+							chapterCount = chapterCounts[item.id] ?: item.manga.chapters?.size?.takeIf { it > 0 },
 							isUnhealthy = section.source.name in unhealthySourceNames ||
 								section.source.name in failedRemoteSources,
 							isPinnedSource = section.source.name in pinnedSourceNames,

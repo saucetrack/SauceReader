@@ -972,7 +972,7 @@ private fun SmartSearchCopyRow(
 				overflow = TextOverflow.Ellipsis,
 			)
 			val sourceTitle = remember(context, item.source) { item.source.getTitle(context) }
-			val chaptersText = copy.chapterCount?.let {
+			val chaptersText = copy.chapterCount?.takeIf { it > 0 }?.let {
 				pluralStringResource(R.plurals.chapters, it, it)
 			}
 			Text(

@@ -173,8 +173,12 @@ class DetailsLoadUseCase @Inject constructor(
 	) = coroutineScope {
 		// Skip the background refresh entirely if details were fetched recently enough
 		// (either by opening this screen or by the new-chapters tracker) — the DB copy is fresh.
+		// A stored copy whose chapters have no upload dates at all (e.g. restored from a
+		// backup) is not treated as fresh for long: refresh so source-provided dates land.
+		val storedAgeMs = System.currentTimeMillis() - mangaDataRepository.getDetailsUpdatedAt(manga.id)
+		val storedHasDates = manga.chapters.orEmpty().any { it.uploadDate > 0L }
 		if (!force && !manga.chapters.isNullOrEmpty() && (
-				System.currentTimeMillis() - mangaDataRepository.getDetailsUpdatedAt(manga.id) < DETAILS_FRESHNESS_MS ||
+				(storedAgeMs < DETAILS_FRESHNESS_MS && (storedHasDates || storedAgeMs < DATELESS_REFRESH_MS)) ||
 					canUseStored?.invoke(manga) == true
 				)
 		) {
@@ -326,6 +330,7 @@ class DetailsLoadUseCase @Inject constructor(
 		val HTML_TAG = Regex("</?[a-zA-Z][a-zA-Z0-9]*(\\s[^>]*)?/?>")
 		// Don't auto-refresh details more often than this; pull-to-refresh always bypasses
 		val DETAILS_FRESHNESS_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(12)
+		val DATELESS_REFRESH_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(1)
 	}
 
 	private fun Spanned.filterSpans(): Spanned {

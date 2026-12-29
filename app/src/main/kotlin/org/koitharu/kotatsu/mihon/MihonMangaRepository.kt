@@ -269,8 +269,14 @@ class MihonMangaRepository(
 		// For the number itself,
 		// derive it from the chapter name via ChapterRecognition when the extension left it unset
 		// (chapter_number < 0), instead of inventing a sequential index.
+		val storedDatesByUrl = manga.chapters.orEmpty()
+			.filter { it.uploadDate > 0L }
+			.associate { it.url to it.uploadDate }
 		val chapters = normalizeMihonChapterOrder(uniqueChapters)
 			.map { sChapter ->
+				if (sChapter.date_upload <= 0L) {
+					storedDatesByUrl[sChapter.url]?.let { sChapter.date_upload = it }
+				}
 				val number = ChapterRecognition.parseChapterNumber(
 					mangaTitle = mangaTitle,
 					chapterName = sChapter.name,

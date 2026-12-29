@@ -118,7 +118,7 @@ fun SChapter.toMangaChapter(source: MihonMangaSource, overrideNumber: Float? = n
 		volume = 0,
 		url = url,
 		scanlator = normalizedScanlator,
-		uploadDate = date_upload,
+		uploadDate = normalizeUploadDate(date_upload),
 		// Kotatsu groups alternate chapter streams by branch; Mihon's equivalent is scanlator.
 		branch = normalizedScanlator,
 		source = source,
@@ -166,4 +166,15 @@ private fun resolveUrl(baseUrl: String?, value: String?): String? {
 	if (value.startsWith("http://") || value.startsWith("https://")) return value
 	if (value.startsWith("//")) return "https:$value"
 	return baseUrl?.trimEnd('/')?.plus("/")?.plus(value.trimStart('/')) ?: value
+}
+
+/**
+ * Some extensions report chapter upload dates in epoch seconds instead of millis.
+ * Normalize anything before 2001 in millis (i.e. a plausible seconds value) to millis;
+ * 0/negative stays 0 (unknown, hidden in UI).
+ */
+fun normalizeUploadDate(raw: Long): Long = when {
+	raw <= 0L -> 0L
+	raw < 1_000_000_000_000L -> raw * 1000L
+	else -> raw
 }
