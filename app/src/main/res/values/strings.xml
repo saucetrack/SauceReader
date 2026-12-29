@@ -318,6 +318,8 @@
     <string name="download_slowdown_summary">Helps avoid blocking your IP address</string>
     <string name="intercept_cloudflare">Bypass Cloudflare via Interception</string>
     <string name="intercept_cloudflare_summary">Try this if the source gets stuck on the Cloudflare check forever</string>
+    <string name="anonymous_dates_retry">Fetch chapter dates without login</string>
+    <string name="anonymous_dates_retry_summary">Some sources only show chapter upload dates when logged out. When dates are missing, fetch them once without your login cookies. You stay signed in.</string>
     <string name="source_settings_app">App-side settings</string>
     <string name="source_settings_extension">Server-side settings</string>
     <string name="local_manga_processing">Saved manga processing</string>

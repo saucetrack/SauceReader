@@ -63,6 +63,12 @@ class CloudflareInterceptor(
 
 	override fun intercept(chain: Interceptor.Chain): Response {
 		val request = chain.request()
+		// During the anonymous chapter-dates retry a challenge must not trigger the
+		// WebView solver: solving removes cookies, which would disturb the login the
+		// retry exists to preserve. The dateless list simply stays dateless.
+		if (org.koitharu.kotatsu.mihon.AnonymousDatesRetry.isActiveFor(request.url.host)) {
+			return chain.proceed(request)
+		}
 		val host = hosts.computeIfAbsent(request.url.host) { HostState() }
 		val startedAt = SystemClock.elapsedRealtime()
 

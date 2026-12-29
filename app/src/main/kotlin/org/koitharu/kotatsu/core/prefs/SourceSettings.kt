@@ -41,6 +41,12 @@ class SourceSettings(context: Context, source: MangaSource) {
 		get() = prefs.getBoolean(KEY_INTERCEPT_CLOUDFLARE, false)
 		set(value) = prefs.edit { putBoolean(KEY_INTERCEPT_CLOUDFLARE, value) }
 
+	// Some sources only show chapter upload dates to logged-out visitors. When a
+	// refresh comes back dateless while signed in, the chapter list is re-fetched
+	// once without login cookies and only the dates are merged. On unless opted out.
+	val isAnonymousDatesRetryEnabled: Boolean
+		get() = prefs.getBoolean(KEY_ANONYMOUS_DATES, true)
+
 	companion object {
 
 		private val SOURCE_FILE = Regex("source_\\d+")
@@ -95,6 +101,7 @@ class SourceSettings(context: Context, source: MangaSource) {
 		const val KEY_NO_CAPTCHA = "no_captcha"
 		const val KEY_SLOWDOWN = "slowdown"
 		const val KEY_INTERCEPT_CLOUDFLARE = "intercept_cloudflare"
+		const val KEY_ANONYMOUS_DATES = "anonymous_dates_retry"
 		const val KEY_SORT_ORDER = "sort_order"
 		// Versioned key: bumping it drops every remembered server-side sort once, so all extensions
 		// start on the in-app "Popular" listing after the update.

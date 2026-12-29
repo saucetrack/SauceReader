@@ -27,6 +27,7 @@ import org.koitharu.kotatsu.core.network.GZipInterceptor
 import org.koitharu.kotatsu.core.network.MangaHttpClient
 import org.koitharu.kotatsu.core.network.RateLimitInterceptor
 import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.mihon.AnonymousDatesInterceptor
 import org.koitharu.kotatsu.core.network.webview.WebViewExecutor
 import org.koitharu.kotatsu.core.network.webview.WebViewExecutor.Companion.normalizeUserAgent
 import org.koitharu.kotatsu.parsers.network.UserAgents
@@ -110,6 +111,12 @@ class KotoNetworkHelper(
 		// Use Mihon's own Cloudflare/WebView interceptor. Its response detection, cookie removal,
 		// WebView headers, timeout and one-time retry are part of extension-observable behavior.
 		addInterceptor(CloudflareInterceptor(context, androidCookieJar, ::defaultUserAgentProvider))
+
+		// Withholds login cookies from one scoped chapter-list retry when a source only
+		// shows chapter dates to logged-out visitors (see AnonymousDatesRetry). Inert
+		// outside that window. Network level so it runs after OkHttp's bridge has added
+		// the Cookie header and before it can save the response's Set-Cookie.
+		addNetworkInterceptor(AnonymousDatesInterceptor())
 
 		baseClient.networkInterceptors
 			// Kotatsu clamps cache freshness to one hour for native parsers. Mihon preserves the

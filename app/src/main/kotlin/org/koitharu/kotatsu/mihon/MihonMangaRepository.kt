@@ -5,6 +5,7 @@ package org.koitharu.kotatsu.mihon
 import android.content.Context
 import android.util.Log
 import androidx.core.net.toUri
+import eu.kanade.tachiyomi.network.AndroidCookieJar
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.source.model.FilterList
@@ -14,7 +15,10 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okhttp3.Headers
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -80,6 +84,13 @@ class MihonMangaRepository(
 
 		// Shared by every repository instance: two instances can wrap the same loaded extension.
 		private val mangaUpdateLocks = MultiMutex<String>()
+
+		// The anonymous-dates window is global (extensions hop threads), so retries
+		// run one at a time app-wide. Failures are remembered briefly per title so a
+		// source that simply has no dates doesn't cost an extra request on every open.
+		private val anonymousDatesMutex = Mutex()
+		private val anonymousDatesFailures = java.util.concurrent.ConcurrentHashMap<String, Long>()
+		private const val ANONYMOUS_DATES_RETRY_AFTER_MS = 30 * 60_000L
 	}
 
 	val mihonSource = source.catalogueSource
@@ -254,6 +265,19 @@ class MihonMangaRepository(
 
 		Log.d(TAG, "rawChapters count: ${rawChapters.size} (unique: ${uniqueChapters.size}), source: ${source.name}")
 
+		val mangaTitleEarly = try { sManga.title } catch (_: UninitializedPropertyAccessException) { "" }
+		// A source that only dates chapters for logged-out visitors (MangaGeko) returns
+		// a dateless list while signed in. Re-fetch once without login cookies and merge
+		// only the dates; the stored session is never touched and failure is a no-op.
+		val anonymousDates = fetchAnonymousChapterDates(
+			manga = manga,
+			sManga = sManga,
+			mangaTitle = mangaTitleEarly,
+			refreshed = uniqueChapters,
+			detailsUrl = detailsUrl,
+			httpSource = httpSource,
+		)
+
 		// New-API extensions carry the chapter id in SChapter.memo (getPageList throws "Refresh
 		// Chapter List" without it). Kotatsu's chapter model drops it, so sidecar it by manga + chapter url.
 		sourceMetadata.saveChapterMemos(
@@ -280,16 +304,22 @@ class MihonMangaRepository(
 					chapterNumber = sChapter.chapter_number.toDouble(),
 				).toFloat()
 				// A refresh must never erase a known date: if the source now reports
-				// no date (or an implausible placeholder), backfill from the stored
+				// no date (or an implausible placeholder), take the anonymous retry's
+				// date first (fresh from the source), then backfill from the stored
 				// copy, matched per scanlator where possible.
 				if (normalizeUploadDate(sChapter.date_upload) <= 0L) {
-					val storedDate = storedChapterDate(
+					val mergedDate = storedChapterDate(
+						stored = anonymousDates,
+						url = sChapter.url,
+						scanlator = sChapter.scanlator,
+						number = number,
+					).takeIf { it > 0L } ?: storedChapterDate(
 						stored = storedChapters,
 						url = sChapter.url,
 						scanlator = sChapter.scanlator,
 						number = number,
 					)
-					if (storedDate > 0L) sChapter.date_upload = storedDate
+					if (mergedDate > 0L) sChapter.date_upload = mergedDate
 				}
 				sChapter.toMangaChapter(source, number)
 			}
@@ -322,6 +352,79 @@ class MihonMangaRepository(
 			chapters = chapters,
 			publicUrl = publicUrl,
 		).copy(id = manga.id)
+	}
+
+	/**
+	 * Chapter dates from a single anonymous re-fetch, for sources that only show
+	 * upload dates to logged-out visitors. Runs only when the refreshed list is
+	 * (nearly) dateless, the user actually has login cookies for the source host,
+	 * and the per-source toggle is on. Returns dated chapters only; the caller
+	 * merges dates and nothing else. Any failure returns empty and is remembered
+	 * briefly so genuinely dateless sources don't cost a request on every open.
+	 */
+	private suspend fun fetchAnonymousChapterDates(
+		manga: Manga,
+		sManga: eu.kanade.tachiyomi.source.model.SManga,
+		mangaTitle: String,
+		refreshed: List<SChapter>,
+		detailsUrl: String,
+		httpSource: HttpSource?,
+	): List<MangaChapter> {
+		if (!sourceSettings.isAnonymousDatesRetryEnabled) return emptyList()
+		if (!isNearlyDateless(refreshed.map { normalizeUploadDate(it.date_upload) })) return emptyList()
+		val baseUrl = httpSource?.baseUrl?.toHttpUrlOrNull() ?: return emptyList()
+		// No login cookies, nothing to withhold: the list we already have is the anonymous one.
+		val hasLoginCookies = runCatching {
+			AndroidCookieJar().get(baseUrl).any { it.name != "cf_clearance" }
+		}.getOrDefault(false)
+		if (!hasLoginCookies) return emptyList()
+
+		val failureKey = "${source.sourceId}\n${sManga.url}"
+		val lastFailure = anonymousDatesFailures[failureKey] ?: 0L
+		if (System.currentTimeMillis() - lastFailure < ANONYMOUS_DATES_RETRY_AFTER_MS) return emptyList()
+
+		return try {
+			anonymousDatesMutex.withLock {
+				AnonymousDatesRetry.run(baseUrl.host) {
+					mangaUpdateLocks.withLock("${source.sourceId}\n${sManga.url}") {
+						mihonSource.getMangaUpdate(
+							// Fresh copy: an extension may mutate the SManga it is given, and
+							// the first call's object can be the details being displayed.
+							manga = manga.toSourceManga(),
+							chapters = emptyList(),
+							fetchDetails = false,
+							fetchChapters = true,
+						)
+					}
+				}
+			}.chapters
+				.onEach { it.url = normalizeChapterUrl(it.url, sManga.url, detailsUrl) }
+				.distinctBy { it.url }
+				.onEach { httpSource.prepareNewChapter(it, sManga) }
+				.map { sChapter ->
+					val number = ChapterRecognition.parseChapterNumber(
+						mangaTitle = mangaTitle,
+						chapterName = sChapter.name,
+						chapterNumber = sChapter.chapter_number.toDouble(),
+					).toFloat()
+					sChapter.toMangaChapter(source, number)
+				}
+				.filter { it.uploadDate > 0L }
+				.also { dated ->
+					if (dated.isEmpty()) {
+						anonymousDatesFailures[failureKey] = System.currentTimeMillis()
+					} else {
+						anonymousDatesFailures.remove(failureKey)
+						Log.d(TAG, "anonymous dates retry: ${dated.size} dated chapters from ${source.name}")
+					}
+				}
+		} catch (e: CancellationException) {
+			throw e
+		} catch (e: Exception) {
+			anonymousDatesFailures[failureKey] = System.currentTimeMillis()
+			Log.d(TAG, "anonymous dates retry failed for ${source.name}: ${e.message}")
+			emptyList()
+		}
 	}
 
 	override suspend fun getPagesImpl(manga: Manga, chapter: MangaChapter): List<MangaPage> = withContext(Dispatchers.IO) {

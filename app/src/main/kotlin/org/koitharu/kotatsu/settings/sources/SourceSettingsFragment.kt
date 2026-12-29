@@ -440,6 +440,24 @@ private fun SourceSettingsScreen(
 								shape = pos.shape,
 							)
 						}
+						// Extension sources only: native parsers fetch dates themselves.
+						if (!isNovelSource && variant.sourceName.startsWith("MIHON_")) {
+							item { pos ->
+								var anonymousDates by rememberSourceBoolean(
+									sourcePrefs,
+									SourceSettings.KEY_ANONYMOUS_DATES,
+									true,
+								)
+								SwitchSettingsItem(
+									title = stringResource(R.string.anonymous_dates_retry),
+									subtitle = stringResource(R.string.anonymous_dates_retry_summary),
+									checked = anonymousDates,
+									onCheckedChange = { anonymousDates = it },
+									icon = R.drawable.ic_history,
+									shape = pos.shape,
+								)
+							}
+						}
 					}
 					val browserUrl = variant.openBrowserUrl
 					if (browserUrl != null) {
