@@ -170,7 +170,7 @@ class SauceTrackRepository @Inject constructor(
 				id = rememberWorkId(workId),
 				name = title,
 				altName = titles.getOrNull(1),
-				cover = json.getStringOrNull("cover"),
+				cover = json.getStringOrNull("thumb") ?: json.getStringOrNull("cover"), // 200w cached thumb for speed
 				url = seriesUrl(workId),
 				isBestMatch = isTitleMatch(query, titles),
 				kind = json.getStringOrNull("subtype"),
@@ -193,7 +193,7 @@ class SauceTrackRepository @Inject constructor(
 		return ScrobblerMangaInfo(
 			id = id,
 			name = item.getStringOrNull("title") ?: workId,
-			cover = item.getStringOrNull("cover").orEmpty(),
+			cover = (item.getStringOrNull("thumb") ?: item.getStringOrNull("cover")).orEmpty(),
 			url = seriesUrl(workId),
 			descriptionHtml = item.getStringOrNull("synopsis").orEmpty(),
 			// Latest known chapter, which for ongoing series is not a final total
