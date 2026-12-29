@@ -59,7 +59,7 @@ jobs:
       uses: actions/setup-java@v5
       with:
         distribution: 'temurin'
-        java-version: '17'
+        java-version: '25'
         cache: 'gradle'
 
     - name: Grant execute permission for gradlew
@@ -69,15 +69,11 @@ jobs:
       env:
         KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
       run: |
-        if [ -n "$KEYSTORE_BASE64" ]; then
-          echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
-        else
-          echo "No keystore secret found, creating debug keystore"
-          keytool -genkey -v -keystore release.keystore -alias release \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass password -keypass password \
-            -dname "CN=Debug, OU=Debug, O=Debug, L=Debug, S=Debug, C=US"
+        if [ -z "$KEYSTORE_BASE64" ]; then
+          echo "::error::KEYSTORE_BASE64 secret is missing. SauceReader releases must be signed with the real release key; refusing to fall back to a debug keystore."
+          exit 1
         fi
+        echo "$KEYSTORE_BASE64" | base64 -d > release.keystore
 
     - name: Update versionName and increment versionCode
       run: |
@@ -89,7 +85,7 @@ jobs:
         NEXT_CODE=$((CURRENT_CODE + 1))
         sed -i -E "s/versionCode = [0-9]+/versionCode = ${NEXT_CODE}/" "$BUILD_GRADLE"
         # Keep the README's direct APK download links pointing at this release
-        sed -i -E "s#releases/download/v[^/]+/DropSauce-v[^)\"]+\.apk#releases/download/v${VERSION_NAME}/DropSauce-v${VERSION_NAME}.apk#g" README.md
+        sed -i -E "s#releases/download/v[^/]+/SauceReader-v[^)\"]+\.apk#releases/download/v${VERSION_NAME}/SauceReader-v${VERSION_NAME}.apk#g" README.md
 
         # Release notes = the "Unreleased" section of CHANGELOG.md, which then becomes this version's section
         awk '/^## /{f = ($0 == "## Unreleased"); next} f' CHANGELOG.md > "$RUNNER_TEMP/unreleased.md"
@@ -176,7 +172,7 @@ jobs:
       run: |
         mkdir -p release
         # Only the GitHub version; F-Droid builds and signs its own version from the tag.
-        cp app/build/outputs/apk/github/release/app-github-release.apk "release/DropSauce-v${{ inputs.version_name }}.apk"
+        cp app/build/outputs/apk/github/release/app-github-release.apk "release/SauceReader-v${{ inputs.version_name }}.apk"
 
     - name: Create Release
       env:
@@ -191,7 +187,7 @@ jobs:
 
         ## Installation Instructions
         1. Download and install the apk file first
-        2. Go to the Explore menu > Manage and click the pen icon to add an extension repo
+        2. Go to Browse > Extensions > Manage Extensions and click the pen icon to add an extension repo
         3. Install and use the extensions, read, add items to the favorites and ENJOY!
 
         If this is your first time using the app, I recommend uninstalling any extension you find when opening the app for the first time and then installing latest extensions from your preferred repository.

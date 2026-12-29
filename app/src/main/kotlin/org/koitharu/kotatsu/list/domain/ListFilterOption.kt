@@ -157,7 +157,7 @@ sealed interface ListFilterOption {
 
 		companion object {
 
-			val CYCLE = listOf(Kind.NOVEL, Kind.MANGA)
+			val CYCLE = listOf(Kind.MANGA) // comics-only
 		}
 	}
 

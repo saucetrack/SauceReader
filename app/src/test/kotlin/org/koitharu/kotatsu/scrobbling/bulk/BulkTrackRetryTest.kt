@@ -72,7 +72,7 @@ class BulkTrackRetryTest {
 	@Test
 	fun `isTrackerStopError detects rate limit, auth, and Cloudflare blocks including wrapped causes`() {
 		assertTrue(TooManyRequestExceptions("https://example.com", 10_000L).isTrackerStopError())
-		assertTrue(ScrobblerAuthRequiredException(ScrobblerService.ANILIST).isTrackerStopError())
+		assertTrue(ScrobblerAuthRequiredException(ScrobblerService.SAUCETRACK).isTrackerStopError())
 		assertTrue(CloudFlareBlockedException("https://example.com", null).isTrackerStopError())
 		assertTrue(IOException("wrapped", TooManyRequestExceptions("https://example.com", 0L)).isTrackerStopError())
 		assertFalse(IOException("transient network error").isTrackerStopError())

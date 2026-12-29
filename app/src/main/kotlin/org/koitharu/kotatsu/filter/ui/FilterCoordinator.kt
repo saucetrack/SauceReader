@@ -73,7 +73,10 @@ class FilterCoordinator @Inject constructor(
     private val currentSortOrder = MutableStateFlow(repository.defaultSortOrder)
     private val initialSortOrder = repository.defaultSortOrder
 
-    private val availableSortOrders = repository.sortOrders
+    // Getter, not a captured value: the lazy Mihon repository advertises every order until it
+    // resolves, then only POPULARITY/RELEVANCE (+UPDATED when supported).
+    private val availableSortOrders: Set<SortOrder>
+        get() = repository.sortOrders
     private val filterOptions = suspendLazy { repository.getFilterOptions() }
 
     val capabilities = repository.filterCapabilities
@@ -172,30 +175,46 @@ class FilterCoordinator @Inject constructor(
         currentSortOrder,
     ) { available, applied, sortOrder ->
         val appliedWithoutQuery = applied.copy(query = null)
-        val appliedSort = if (isDynamicFilter) null else sortOrder.name
+        val appliedSort = sortOrder.name
         FilterProperty(
             availableItems = available,
             selectedItems = setOfNotNull(
                 available.find {
-                    val savedSort = it.sortOrder ?: if (isDynamicFilter) null else initialSortOrder.name
-                    it.filter == appliedWithoutQuery && savedSort == appliedSort
+                    val savedSort = it.sortOrder ?: initialSortOrder.name
+                    // Presets saved by SauceReader carry their query; older ones match query-less.
+                    val filterMatches = it.filter == applied ||
+                        (it.filter.query.isNullOrEmpty() && it.filter == appliedWithoutQuery)
+                    filterMatches && savedSort == appliedSort
                 },
             ),
         )
     }.stateIn(coroutineScope, SharingStarted.Lazily, FilterProperty.EMPTY)
 
     val canSaveFilter: StateFlow<Boolean> = combine(currentListFilter, currentSortOrder) { filter, sortOrder ->
-        filter.copy(query = null).isNotEmpty() || (!isDynamicFilter && sortOrder != initialSortOrder)
+        filter.isNotEmpty() || sortOrder != initialSortOrder
     }.stateIn(coroutineScope, SharingStarted.Eagerly, false)
 
     private val filterHost: MihonFilterHost?
         get() = repository as? MihonFilterHost
+
+    /**
+     * Daily / Popular Today listings this Mihon source really offers via its sort control
+     * (empty for parser sources and Mihon sources without such an option).
+     */
+    val sourceListingOptions = MutableStateFlow<List<MihonFilterMapper.ListingSortOption>>(emptyList())
 
     /** True when the source exposes a dynamic Mihon [FilterList] that should use the dynamic filter UI. */
     val isDynamicFilter: Boolean
         get() = filterHost?.supportsDynamicFilters == true
 
     init {
+        if (isDynamicFilter) {
+            coroutineScope.launch {
+                sourceListingOptions.value = runCatching {
+                    filterHost?.let { MihonFilterMapper.listingSortOptions(it.loadDefaultFilterList()) }
+                }.getOrNull().orEmpty()
+            }
+        }
         // Persist the active source sort (the "srt@…" tag) per source so it survives app restarts.
         if (isDynamicFilter) {
             currentListFilter
@@ -287,7 +306,8 @@ class FilterCoordinator @Inject constructor(
                 null -> null
             }
             return SortState(
-                inAppOptions = IN_APP_SORT_ORDERS.filter { it in availableSortOrders },
+                // Mihon listings are always offered (Latest falls back to Popular when unsupported).
+                inAppOptions = IN_APP_SORT_ORDERS,
                 inAppSelected = currentSortOrder.value.takeUnless { hasSourceSort },
                 source = sourceSort,
             )
@@ -364,8 +384,10 @@ class FilterCoordinator @Inject constructor(
         savedFiltersRepository.save(
             source = repository.source,
             name = name,
-            filter = currentListFilter.value.copy(query = null),
-            sortOrder = if (isDynamicFilter) null else currentSortOrder.value.name,
+            // Komikku-style saved search: name + query + filters, scoped per source.
+            filter = currentListFilter.value,
+            // Listing presets (Popular/Latest) must remember their listing, Mihon included.
+            sortOrder = currentSortOrder.value.name,
         )
     }
 
@@ -377,17 +399,20 @@ class FilterCoordinator @Inject constructor(
         savedFilters.value.availableItems.any { it.name.equals(name, ignoreCase = true) }
 
     fun applySavedFilter(savedFilter: PersistableFilter) {
-        val query = currentListFilter.value.query
+        // A preset with its own query replaces the search; a legacy query-less preset keeps it.
+        val query = savedFilter.filter.query ?: currentListFilter.value.query
         setAdjusted(savedFilter.filter.copy(query = query))
-        val savedSortOrder = savedFilter.sortOrder ?: if (isDynamicFilter) null else initialSortOrder.name
+        val savedSortOrder = savedFilter.sortOrder ?: initialSortOrder.name
         savedSortOrder?.let { name ->
-            availableSortOrders.firstOrNull { it.name == name }?.let(::setSortOrder)
+            (availableSortOrders.firstOrNull { it.name == name }
+                ?: SortOrder.entries.firstOrNull {
+                    it.name == name && (it == SortOrder.POPULARITY || it == SortOrder.UPDATED)
+                })?.let(::setSortOrder)
         }
     }
 
     fun clearSavedFilter() {
-        val query = currentListFilter.value.query
-        currentListFilter.value = MangaListFilter(query = query)
+        currentListFilter.value = MangaListFilter.EMPTY
         if (!isDynamicFilter) {
             setSortOrder(initialSortOrder)
         }

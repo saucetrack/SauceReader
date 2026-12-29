@@ -45,7 +45,8 @@ fun hasEpubExtension(string: String): Boolean {
 
 fun isSupportedArchive(string: String): Boolean {
 	val ext = string.substringAfterLast('.', "")
-	return isZipExtension(ext) || isPdfExtension(ext) || isRarExtension(ext) || isEpubExtension(ext)
+	// Comics-only: EPUB books are not supported; CBZ/ZIP/CBR/PDF comics are.
+	return isZipExtension(ext) || isPdfExtension(ext) || isRarExtension(ext)
 }
 
 /** Deep enough for `book/volume/chapter/page.jpg`, shallow enough not to walk a whole memory card. */

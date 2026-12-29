@@ -105,7 +105,7 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 		usages: List<org.koitharu.kotatsu.core.db.dao.LibrarySourceUsage>,
 		metadata: SourceMetadata,
 	): List<LibrarySourceOption> {
-		val unmerged = usages.map { usage ->
+		val unmerged = usages.filterNot { MangaSource(it.source).isNovelSource }.map { usage -> // comics-only
 			val source = MangaSource(usage.source, usage.sourceTitle)
 			val mihonId = usage.source
 				.takeIf { it.startsWith(MIHON_PREFIX) }

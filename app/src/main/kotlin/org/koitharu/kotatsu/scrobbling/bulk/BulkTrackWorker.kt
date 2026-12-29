@@ -155,7 +155,7 @@ class BulkTrackWorker @AssistedInject constructor(
 	}
 
 	private suspend fun scanOne(scrobbler: Scrobbler, manga: Manga, call: TrackerCall): BulkTrackItem {
-		val type = if (manga.source.isNovelSource) ScrobblerMangaType.NOVEL else ScrobblerMangaType.MANGA
+		val type = ScrobblerMangaType.MANGA // comics-only
 		// Trackers find nothing for "Title (Author)" or "Title [Omnibus]", so the notes never go in a search
 		val names = (listOf(manga.title) + manga.altTitles).map { it.withoutBracketNotes() }.filter { it.isNotBlank() }.distinct()
 		var results = emptyList<ScrobblerManga>()
@@ -180,9 +180,8 @@ class BulkTrackWorker @AssistedInject constructor(
 		val candidates = (primaryMatches + synonymMatches + related + results)
 			.distinctBy { it.id }
 			.map { r -> if (r.id in primaryIds && !r.isBestMatch) r.copy(isBestMatch = true) else r }
-		// Shikimori's search only returns comics, so a novel's "exact" match is its manga: never pre-tick that.
-		// Synonym-only hits also stay in Needs you so an unrelated anthology is never auto-linked.
-		val exact = primaryMatches.singleOrNull()?.takeUnless { type.isNovel && scrobbler.scrobblerService == ScrobblerService.SHIKIMORI }
+		// Synonym-only hits stay in Needs you so an unrelated anthology is never auto-linked.
+		val exact = primaryMatches.singleOrNull()
 		return when {
 			related.isEmpty() -> manga.toItem(Match.NOT_FOUND, candidates)
 			exact == null -> manga.toItem(Match.UNSURE, candidates)

@@ -69,6 +69,7 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import kotlin.math.abs
 import kotlin.math.ceil
+import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
 
 /** Stars the rating row draws; the tracker itself stores a 0f..1f fraction. */
 const val MAX_STARS = 5f
@@ -254,10 +255,8 @@ internal fun ScrobblerLabel(scrobbler: ScrobblerService, modifier: Modifier = Mo
 		horizontalArrangement = Arrangement.spacedBy(6.dp),
 	) {
 		Icon(
-			painter = painterResource(
-				// The raster Shikimori logo has its own colours; tinting it flattens them.
-				if (scrobbler == ScrobblerService.SHIKIMORI) R.drawable.ic_shikimori_raw else scrobbler.iconResId,
-			),
+			// Not painterResource: tracker logos may be raster/inset drawables it can't load.
+			painter = rememberAnyDrawablePainter(scrobbler.iconResId),
 			contentDescription = null,
 			tint = Color.Unspecified,
 			modifier = Modifier.size(16.dp),

@@ -64,7 +64,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 
 	/** Linking a novel should not open on a page of comics, so the source decides the initial tab. */
 	private val initialTypeIndex =
-		if (manga.source.isNovelSource) ScrobblerMangaType.NOVEL.ordinal else ScrobblerMangaType.MANGA.ordinal
+		ScrobblerMangaType.MANGA.ordinal // comics-only
 	val selectedTypeIndex = MutableStateFlow(initialTypeIndex)
 
 	private val scrobblerMangaList = MutableStateFlow<List<ScrobblerManga>>(emptyList())
@@ -104,6 +104,16 @@ class ScrobblingSelectorViewModel @Inject constructor(
 
 	val selectedItemId = MutableStateFlow(NO_ID)
 	val onClose = MutableEventFlow<Unit>()
+	val onSummary = MutableEventFlow<String>()
+
+	/**
+	 * Batch tracking: picks staged per tracker (service id -> target id) while swiping between
+	 * tracker tabs. Nothing is saved until Done, which links every staged tracker in one go.
+	 * Trackers left unselected are untouched; an already-linked entry stays as it is unless a
+	 * different entry is picked for that tracker.
+	 */
+	private val stagedSelections = LinkedHashMap<Int, Long>()
+	private val linkedTargetIds = HashMap<Int, Long>()
 	private val searchQuery = MutableStateFlow(manga.title)
 
 	val isEmpty: Boolean
@@ -125,6 +135,9 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		}
 		selectedItemId.value = id
 		selectedManga = scrobblerMangaList.value.find { it.id == id }
+		if (!isBulkPick) {
+			stagedSelections[currentScrobbler.scrobblerService.id] = id
+		}
 	}
 
 	/** Kept apart from the list, since a new search can replace the list after the pick. */
@@ -189,8 +202,33 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			}
 			return
 		}
+		// Stage the visible pick too, then link every staged tracker together. A tracker whose
+		// staged pick is the entry already linked is left untouched.
+		stagedSelections[currentScrobbler.scrobblerService.id] = targetId
+		val staged = stagedSelections.entries
+			.filter { (serviceId, stagedId) -> linkedTargetIds[serviceId] != stagedId }
+			.mapNotNull { (serviceId, stagedId) ->
+				availableScrobblers.find { it.scrobblerService.id == serviceId }
+					?.let { it to stagedId }
+			}
+		if (staged.isEmpty()) {
+			onClose.call(Unit)
+			return
+		}
 		doneJob = launchLoadingJob(Dispatchers.Default) {
-			linkScrobblerUseCase(currentScrobbler, manga, targetId)
+			val results = staged.map { (scrobbler, stagedId) ->
+				val name = scrobbler.scrobblerService.titleResId
+				runCatchingCancellable { linkScrobblerUseCase(scrobbler, manga, stagedId) }
+					.fold(
+						onSuccess = { name to true },
+						onFailure = { error ->
+							error.printStackTraceDebug()
+							name to false
+						},
+					)
+			}
+			// "nameResId:1|nameResId:0" — the sheet resolves names and wording.
+			onSummary.call(results.joinToString("|") { (nameRes, ok) -> "$nameRes:${if (ok) 1 else 0}" })
 			onClose.call(Unit)
 		}
 	}
@@ -215,10 +253,14 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		initJob = launchJob(Dispatchers.Default) {
 			if (showSavedResults()) return@launchJob
 			try {
+				val serviceId = currentScrobbler.scrobblerService.id
 				val info = currentScrobbler.getScrobblingInfoOrNull(manga.id)
 				if (info != null) {
-					selectedItemId.value = info.targetId
+					linkedTargetIds[serviceId] = info.targetId
 				}
+				selectedItemId.value = stagedSelections[serviceId]
+					?: info?.targetId
+					?: NO_ID
 			} finally {
 				loadList(append = false)
 			}

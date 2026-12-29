@@ -356,12 +356,9 @@ private fun ServicesScreen(
 				}
 				Spacer(Modifier.height(8.dp).fillMaxWidth())
 				val services = listOf(
-					ScrobblerService.ANILIST to R.drawable.ic_anilist,
-					ScrobblerService.COMICK to R.drawable.ic_comick,
-					ScrobblerService.KITSU to R.drawable.ic_kitsu,
+					ScrobblerService.SAUCETRACK to R.drawable.sauce_icon,
+					ScrobblerService.MANGAUPDATES to R.drawable.ic_mangaupdates,
 					ScrobblerService.MAL to R.drawable.ic_mal,
-					ScrobblerService.MANGABAKA to R.drawable.ic_mangabaka,
-					ScrobblerService.SHIKIMORI to R.drawable.ic_shikimori,
 				)
 				SettingsGroup {
 					services.forEach { (svc, icon) ->

@@ -81,6 +81,7 @@ class MihonBackupManager @Inject constructor(
     val restoredMangaCount: Int,
     val missingSources: List<String>,
     val missingTrackers: List<Int>,
+    val skippedMangaCount: Int = 0,
   )
 
   private class RestoreAccumulator(
@@ -90,11 +91,13 @@ class MihonBackupManager @Inject constructor(
     val missingSources = missingSources.toMutableSet()
     val missingTrackers = missingTrackers.toMutableSet()
     var restoredMangaCount = 0
+    var skippedMangaCount = 0
 
     fun toReport() = RestoreReport(
       restoredMangaCount = restoredMangaCount,
       missingSources = missingSources.sorted(),
       missingTrackers = missingTrackers.sorted(),
+      skippedMangaCount = skippedMangaCount,
     )
   }
 
@@ -167,8 +170,6 @@ class MihonBackupManager @Inject constructor(
     }
   }
 
-    private val proto = ProtoBuf
-
     suspend fun restoreBackup(uri: Uri, options: Options = Options()): RestoreReport {
         return withContext(Dispatchers.IO) {
             val backup = decode(uri)
@@ -231,40 +232,9 @@ class MihonBackupManager @Inject constructor(
   }
 
     private fun decode(uri: Uri): MihonBackup {
-        val payload = context.contentResolver.openInputStream(uri)?.use { input ->
-            val source = input.source().buffer()
-            // An empty or 1-byte file isn't a backup; require(2) threw a bare EOFException for it.
-            val peeked = source.peek()
-            if (!peeked.request(2)) throw BadBackupFormatException(null)
-            val signature = peeked.readShort().toInt()
-            when (signature) {
-                0x1f8b -> source.gzip().buffer().readByteArray()
-                else -> source.readByteArray()
-            }
-        } ?: throw BadBackupFormatException(null)
-
-        return try {
-            proto.decodeFromByteArray(MihonBackup.serializer(), payload)
-        } catch (strictError: SerializationException) {
-            runCatching {
-                decodeFallback(payload)
-            }.getOrElse { fallbackError ->
-                strictError.addSuppressed(fallbackError)
-                throw BadBackupFormatException(strictError)
-            }
-        }
-    }
-
-    private fun decodeFallback(payload: ByteArray): MihonBackup {
-        val fallback = proto.decodeFromByteArray(MihonBackupFallback.serializer(), payload)
-        return MihonBackup(
-            backupManga = fallback.backupManga,
-            backupCategories = fallback.backupCategories,
-            backupSources = fallback.backupSources,
-            backupPreferences = emptyList(),
-            backupSourcePreferences = emptyList(),
-            backupExtensionRepo = fallback.backupExtensionRepo,
-        )
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw BadBackupFormatException(null)
+        return decodeBytes(bytes)
     }
 
     private suspend fun restoreManga(
@@ -275,7 +245,10 @@ class MihonBackupManager @Inject constructor(
     ) {
         val now = System.currentTimeMillis()
 
-        val pending = backup.backupManga.map { item ->
+        // One unreadable entry (novel source, removed tracker, corrupt fields) must not
+        // abort the whole restore: skip it, count it, and restore everything else.
+        val pending = backup.backupManga.mapNotNull { item ->
+          runCatching {
             val sourceName = resolveStoredSourceName(item.source)
             // Use the same identities as the live Mihon adapter. Otherwise the first network
             // refresh replaces every restored chapter ID, losing the reading branch/checkpoint.
@@ -297,9 +270,11 @@ class MihonBackupManager @Inject constructor(
             // Mihon assigns sourceOrder 0 to the newest chapter (sources list newest-first), whereas
             // Kotatsu reads chapters in ascending `index` order (oldest first). Reverse the order so
             // chapter ordering — and therefore reading progress — comes out right.
-            val orderedBackupChapters = item.chapters.sortedWith(
-                compareByDescending<MihonBackupChapter> { it.sourceOrder }.thenBy { it.chapterNumber },
-            )
+            val orderedBackupChapters = item.chapters
+                .distinctBy { it.url }
+                .sortedWith(
+                    compareByDescending<MihonBackupChapter> { it.sourceOrder }.thenBy { it.chapterNumber },
+                )
             val chapters = orderedBackupChapters.mapIndexed { index, chapter ->
                 ChapterEntity(
                     chapterId = mihonChapterId(sourceName, chapter.url),
@@ -473,7 +448,10 @@ class MihonBackupManager @Inject constructor(
                 scrobblings = scrobblings,
                 track = track,
             )
-        }
+          }.onFailure {
+            diagnostics.skippedMangaCount++
+          }.getOrNull()
+        }.distinctBy { it.manga.id }
 
         pending.flatMapTo(linkedSetOf()) { it.tags }
             .takeIf { it.isNotEmpty() }
@@ -579,24 +557,18 @@ class MihonBackupManager @Inject constructor(
    * Translates a Mihon tracker `syncId` (see Mihon's `TrackerManager`) into the matching Kotatsu
    * [org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService] id. The two apps number
    * their services differently, so copying the id verbatim points entries at the wrong service.
-   * Returns `null` for trackers Kotatsu doesn't support (Bangumi, Komga, MangaUpdates, Kavita…).
+   * SauceReader trackers are only SauceTrack, MangaUpdates and MyAnimeList, so every other
+   * Mihon tracker (AniList, Kitsu, Shikimori, Bangumi, Komga, Kavita, MangaBaka, Comick…)
+   * returns `null` and its entries are skipped on restore.
    */
   private fun mihonTrackerToScrobblerId(syncId: Int): Int? = when (syncId) {
     1 -> 3 // MyAnimeList -> MAL
-    2 -> 2 // AniList
-    3 -> 4 // Kitsu
-    4 -> 1 // Shikimori
-    11 -> 5 // MangaBaka
-    12 -> 6 // Comick (same HID-to-number encoding as Mihon)
+    7 -> 8 // MangaUpdates
     else -> null
   }
 
-  /** Mihon stores scores on each tracker's own scale (AniList and MangaBaka out of 100, Kitsu out of 20). */
-  private fun mihonScoreMax(syncId: Int): Float = when (syncId) {
-    2, 11 -> 100f // AniList, MangaBaka
-    3 -> 20f // Kitsu
-    else -> 10f // MyAnimeList, Shikimori, Comick
-  }
+  /** Mihon stores scores on each tracker's own scale; MAL and MangaUpdates are both out of 10. */
+  private fun mihonScoreMax(syncId: Int): Float = 10f
 
   /** Mihon's status numbers are per tracker: MyAnimeList skips 5, MangaBaka adds 7 "considering". */
   private fun decodeTrackingStatus(syncId: Int, status: Int): ScrobblingStatus? = when (status) {
@@ -619,8 +591,50 @@ class MihonBackupManager @Inject constructor(
     return (normalizedIndex + 1) / chaptersCount.toFloat()
   }
 
-  private companion object {
-    const val DEFAULT_CATEGORY_TITLE = "Default"
+  companion object {
+    private const val DEFAULT_CATEGORY_TITLE = "Default"
+    private val proto = ProtoBuf
+
+    /** Decodes a .tachibk/.proto.gz payload (gzip) or a plain protobuf backup. */
+        internal fun decodeBytes(bytes: ByteArray): MihonBackup {
+        // An empty or 1-byte file isn't a backup.
+        if (bytes.size < 2) throw BadBackupFormatException(null)
+        val isGzip = bytes[0] == 0x1f.toByte() && bytes[1] == 0x8b.toByte()
+        val payload = try {
+            if (isGzip) {
+                bytes.inputStream().source().gzip().buffer().readByteArray()
+            } else {
+                bytes
+            }
+        } catch (e: Exception) {
+            throw BadBackupFormatException(e)
+        }
+
+        return try {
+            proto.decodeFromByteArray(MihonBackup.serializer(), payload)
+        } catch (strictError: Exception) {
+            if (strictError is kotlinx.coroutines.CancellationException) throw strictError
+            runCatching {
+                decodeFallback(payload)
+            }.getOrElse { fallbackError ->
+                strictError.addSuppressed(fallbackError)
+                throw BadBackupFormatException(strictError)
+            }
+        }
+    }
+
+        private fun decodeFallback(payload: ByteArray): MihonBackup {
+        val fallback = proto.decodeFromByteArray(MihonBackupFallback.serializer(), payload)
+        return MihonBackup(
+            backupManga = fallback.backupManga,
+            backupCategories = fallback.backupCategories,
+            backupSources = fallback.backupSources,
+            backupPreferences = emptyList(),
+            backupSourcePreferences = emptyList(),
+            backupExtensionRepo = fallback.backupExtensionRepo,
+        )
+    }
+
   }
 }
 

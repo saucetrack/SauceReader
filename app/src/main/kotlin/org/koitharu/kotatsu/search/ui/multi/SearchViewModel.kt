@@ -82,7 +82,7 @@ class SearchViewModel @Inject constructor(
 	val kind: StateFlow<SearchKind> = _kind.asStateFlow()
 
 	/** Manga vs novel sources. Picked from the scope button group and remembered for next time. */
-	private val _novelScope = MutableStateFlow(settings.isGlobalSearchNovelScope)
+	private val _novelScope = MutableStateFlow(false) // comics-only: search never uses the novel scope
 	val novelScope: StateFlow<Boolean> = _novelScope.asStateFlow()
 
 	private val _pinnedOnly = MutableStateFlow(settings.isSearchPinnedOnly)
@@ -164,11 +164,9 @@ class SearchViewModel @Inject constructor(
 	}
 
 	fun setNovelScope(isNovel: Boolean) {
-		if (_novelScope.value != isNovel) {
-			settings.isGlobalSearchNovelScope = isNovel
-			_novelScope.value = isNovel
-		}
-		ensureScopeSearched(isNovel)
+		// Comics-only: the novel scope is unreachable, whatever the UI asks for.
+		_novelScope.value = false
+		ensureScopeSearched(false)
 	}
 
 	fun setPinnedOnly(value: Boolean) {

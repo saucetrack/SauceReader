@@ -54,6 +54,7 @@ class FavouritesListFragment : BaseFavouritesFragment() {
 				bottomInset = insets.bottom,
 				imageLoader = coil,
 				actions = actions,
+				showQuickFilter = false,
 			)
 		}
 

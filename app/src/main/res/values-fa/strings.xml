@@ -806,7 +806,6 @@
     <string name="onboarding_restore_dropsauce">بازیابی پشتیبان Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">بازیابی علاقه‌مندی‌های Tachi</string>
     <string name="onboarding_visit_website">مشاهدهٔ وب‌سایت</string>
-    <string name="onboarding_discord">عضویت در Discord</string>
     <string name="onboarding_default_destination">استفاده از حافظهٔ پیش‌فرض برنامه</string>
     <string name="onboarding_full_black_oled">سیاه مطلق برای OLED</string>
     <string name="backup_date_">تاریخ پشتیبان: %s</string>

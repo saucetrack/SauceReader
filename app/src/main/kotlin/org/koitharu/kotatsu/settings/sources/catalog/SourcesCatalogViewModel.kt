@@ -204,15 +204,9 @@ class SourcesCatalogViewModel @Inject constructor(
 
 	fun hasExternalRepoConfigured(): Boolean = storeManager.stores().isNotEmpty()
 
-	/** Cycles Installed tab type filter: Type (all) -> Novel -> Manga -> Type, matching Feed. */
+	/** Comics-only: there is no manga/novel type filter; any stored kind is cleared. */
 	fun cycleContentKind() {
-		val cycle = ListFilterOption.ContentKind.CYCLE
-		val current = appliedFilter.value.contentKind
-		val next = when {
-			current == null -> cycle.first()
-			else -> cycle.getOrNull(cycle.indexOf(current) + 1)
-		}
-		appliedFilter.value = appliedFilter.value.copy(contentKind = next)
+		appliedFilter.value = appliedFilter.value.copy(contentKind = null)
 	}
 
 	/** All -> SFW & Mixed -> SFW only -> All. */
@@ -275,6 +269,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				privateMode = mode == ExtensionInstallMode.SANDBOX,
 			).mapNotNull { local ->
 				val owner = storeManager.owner(mode, local) ?: return@mapNotNull null
+				if (local.pkgName.contains("novelextension.")) return@mapNotNull null // comics-only
 				val state = statesById[owner.id] ?: return@mapNotNull null
 				if (state.health != StoreHealth.AVAILABLE) return@mapNotNull null
 				val entry = state.catalog.firstOrNull {
@@ -332,6 +327,9 @@ class SourcesCatalogViewModel @Inject constructor(
 			return null
 		}
 		val entry = storeManager.state(store.id)?.catalogByPackage?.get(item.packageName)
+		if (entry != null && entry.isNovelExtension) {
+			return null // comics-only: novel extensions/plugins cannot be installed
+		}
 		if (entry == null) {
 			onShowMessage.call(R.string.nothing_found)
 			return null
@@ -441,8 +439,7 @@ class SourcesCatalogViewModel @Inject constructor(
 				?: installedSourcesByPackage[local.pkgName]?.firstOrNull()
 			val isNovelApk = installedSourcesByPackage[local.pkgName]?.any { it.isNovel } == true ||
 				local.pkgName.contains("novelextension.")
-			if (filter.contentKind == ListFilterOption.ContentKind.Kind.MANGA && isNovelApk) continue
-			if (filter.contentKind == ListFilterOption.ContentKind.Kind.NOVEL && !isNovelApk) continue
+			if (isNovelApk) continue // comics-only: novel extension APKs are not listed
 			if (local.contentWarning > contentFilter.value) continue
 			if (filter.locale != null && local.lang != filter.locale) continue
 			if (!matchesExtensionQuery(q, local.appName, local.pkgName)) continue
@@ -610,6 +607,7 @@ class SourcesCatalogViewModel @Inject constructor(
 		)
 
 		for (entry in available) {
+			if (entry.isNovelExtension) continue // comics-only
 			if (entry.packageName in recommendedPackages) continue // surfaced in the Recommended section
 			if (entry.contentWarning > contentFilter.value) continue
 			if (locale != null && entry.lang != locale) continue
@@ -703,8 +701,7 @@ class SourcesCatalogViewModel @Inject constructor(
 		// A novel plugin is never a package install, so it can't go through the id-based Mihon mapping
 		// below: the library stores the plugin id itself, which is exactly what the index is keyed by.
 		val catalogByPackage = storeState.catalogByPackage
-		val wantedPlugins = libraryExternalSources.filter { it.startsWith(LN_SOURCE_PREFIX) }
-			.mapTo(HashSet()) { it.removePrefix(LN_SOURCE_PREFIX) }
+		val wantedPlugins = emptySet<String>() // comics-only: never recommend novel plugins
 		for (entry in storeState.catalog) {
 			if (!entry.isLnPlugin || entry.packageName !in wantedPlugins) continue
 			if (lnPluginManager.isInstalled(entry.packageName)) continue
@@ -721,6 +718,7 @@ class SourcesCatalogViewModel @Inject constructor(
 			)
 		}
 		for ((pkg, displayName) in collectRecommendedExtensionRefs(libraryExternalSources, installedIds, installedPkgs, storeState.sourceIndex)) {
+			if (pkg.contains("novelextension.")) continue // comics-only
 			if (!matchesExtensionQuery(query, displayName, pkg)) continue
 			out += SourceCatalogItem.Extension(
 				packageName = pkg,
@@ -782,6 +780,7 @@ class SourcesCatalogViewModel @Inject constructor(
 
 		val disabledItems = ArrayList<SourceCatalogItem.Extension>()
 		for (entry in available) {
+			if (entry.isNovelExtension) continue // comics-only
 			if (entry.packageName in recommendedPackages) continue
 			// Novel plugins are never package installs, so private mode does not change how they load.
 			if (entry.isLnPlugin) {
@@ -864,6 +863,7 @@ class SourcesCatalogViewModel @Inject constructor(
 		val items = installed
 			.mapNotNull { local ->
 				val owner = storeManager.owner(mode, local) ?: return@mapNotNull null
+				if (local.pkgName.contains("novelextension.") || sourcesByPackage[local.pkgName]?.any { it.isNovel } == true) return@mapNotNull null // comics-only
 				if (owner.id != storeState.store.id) return@mapNotNull null
 				if (local.contentWarning > contentFilter.value) return@mapNotNull null
 				if (filter.locale != null && local.lang != filter.locale) return@mapNotNull null

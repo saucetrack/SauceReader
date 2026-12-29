@@ -85,8 +85,8 @@ class ExploreFragment :
 				sources = sources,
 				layout = layout,
 				gridColumns = gridColumns,
-				isNovelFirst = isNovelFirst,
-				isSingleKind = isSingleKind,
+				isNovelFirst = false, // SauceReader is comics-only: no novels tab
+				isSingleKind = true,
 				hasExtensionUpdates = hasUpdates,
 				selectedIds = selectedIds.value,
 				startInset = insets.start,
@@ -212,31 +212,8 @@ class ExploreFragment :
 		viewModel.dismissLanguageTip()
 	}
 
-	/**
-	 * Holding the Manga / Novels switch picks which kind leads (and so opens first), or shows just one.
-	 * Both pages already exist, so this only swaps which list each page shows.
-	 */
-	override fun onKindLongClick() {
-		view?.hapticFeedback(HapticEffect.LONG_PRESS)
-		showComposeDialog(requireContext()) { dismiss ->
-			ChoiceDialogCard(
-				title = stringResource(R.string.explore_tabs),
-				entries = listOf(
-					stringResource(R.string.manga_first),
-					stringResource(R.string.novels_first),
-					stringResource(R.string.manga_only),
-					stringResource(R.string.novels_only),
-				),
-				selectedIndex = (if (viewModel.isNovelTabFirst) 1 else 0) + (if (viewModel.isSingleKind) 2 else 0),
-				onSelect = { index ->
-					viewModel.isNovelTabFirst = index % 2 == 1
-					viewModel.isSingleKind = index >= 2
-				},
-				onDismiss = dismiss,
-				icon = R.drawable.ic_swap,
-			)
-		}
-	}
+	/** Comics-only: there is no Manga/Novels kind switcher in SauceReader. */
+	override fun onKindLongClick() = Unit
 
 	// endregion
 

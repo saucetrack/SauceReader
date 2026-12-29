@@ -807,7 +807,6 @@
     <string name="onboarding_restore_dropsauce">Pulihkan sandaran Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">Pulihkan kegemaran Tachi</string>
     <string name="onboarding_visit_website">Lawati laman web</string>
-    <string name="onboarding_discord">Sertai Discord</string>
     <string name="onboarding_default_destination">Menggunakan storan lalai apl</string>
     <string name="onboarding_full_black_oled">Hitam pekat untuk OLED</string>
     <string name="backup_date_">Tarikh sandaran: %s</string>

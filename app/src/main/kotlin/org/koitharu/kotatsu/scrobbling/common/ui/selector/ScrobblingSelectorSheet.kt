@@ -117,6 +117,22 @@ class ScrobblingSelectorSheet :
 			binding.recyclerView.invalidateItemDecorations()
 		}
 		viewModel.onError.observeEvent(viewLifecycleOwner, ::onError)
+		viewModel.onSummary.observeEvent(viewLifecycleOwner) { encoded ->
+			val parts = encoded.split("|").mapNotNull { part ->
+				val bits = part.split(":")
+				val nameRes = bits.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
+				val name = getString(nameRes)
+				if (bits.getOrNull(1) == "1") name
+				else getString(R.string.tracking_batch_failed, name)
+			}
+			if (parts.isNotEmpty()) {
+				android.widget.Toast.makeText(
+					requireContext(),
+					getString(R.string.tracking_batch_done, parts.joinToString(", ")),
+					android.widget.Toast.LENGTH_LONG,
+				).show()
+			}
+		}
 		viewModel.onClose.observeEvent(viewLifecycleOwner) {
 			dismiss()
 		}
@@ -318,6 +334,7 @@ class ScrobblingSelectorSheet :
 
 	private fun initTypeTabs() {
 		val tabs = requireViewBinding().tabsType
+		tabs.isVisible = ScrobblerMangaType.entries.size > 1 // comics-only: single type, no tabs
 		tabs.removeAllTabs()
 		tabs.clearOnTabSelectedListeners()
 		for (type in ScrobblerMangaType.entries) {

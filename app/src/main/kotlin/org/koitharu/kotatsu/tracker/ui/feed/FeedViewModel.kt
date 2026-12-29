@@ -128,7 +128,7 @@ class FeedViewModel @Inject constructor(
 		val isUnreadOnly = ListFilterOption.Unread in filters
 		val contentKind = filters.filterIsInstance<ListFilterOption.ContentKind>().firstOrNull()?.kind
 		val matching = if (contentKind == null) rawList else rawList.filter {
-			MangaSource(it.source).isNovelSource == (contentKind == ListFilterOption.ContentKind.Kind.NOVEL)
+			!MangaSource(it.source).isNovelSource // comics-only
 		}
 		val rows = if (isUnreadOnly) mangaListMapper.unreadRows(matching) else matching
 		index = rows

@@ -1,5 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+	<!-- SauceTrack (SauceReader default) -->
+	<style name="ThemeOverlay.Kotatsu.SauceTrack">
+		<item name="colorPrimary">@color/saucetrack_primary</item>
+		<item name="colorOnPrimary">@color/saucetrack_onPrimary</item>
+		<item name="colorPrimaryContainer">@color/saucetrack_primaryContainer</item>
+		<item name="colorOnPrimaryContainer">@color/saucetrack_onPrimaryContainer</item>
+		<item name="colorSecondary">@color/saucetrack_secondary</item>
+		<item name="colorOnSecondary">@color/saucetrack_onSecondary</item>
+		<item name="colorSecondaryContainer">@color/saucetrack_secondaryContainer</item>
+		<item name="colorOnSecondaryContainer">@color/saucetrack_onSecondaryContainer</item>
+		<item name="colorTertiary">@color/saucetrack_tertiary</item>
+		<item name="colorOnTertiary">@color/saucetrack_onTertiary</item>
+		<item name="colorTertiaryContainer">@color/saucetrack_tertiaryContainer</item>
+		<item name="colorOnTertiaryContainer">@color/saucetrack_onTertiaryContainer</item>
+		<item name="colorError">@color/saucetrack_error</item>
+		<item name="colorOnError">@color/saucetrack_onError</item>
+		<item name="colorErrorContainer">@color/saucetrack_errorContainer</item>
+		<item name="colorOnErrorContainer">@color/saucetrack_onErrorContainer</item>
+		<item name="android:colorBackground">@color/saucetrack_background</item>
+		<item name="colorOnBackground">@color/saucetrack_onBackground</item>
+		<item name="colorSurface">@color/saucetrack_surface</item>
+		<item name="colorOnSurface">@color/saucetrack_onSurface</item>
+		<item name="colorSurfaceVariant">@color/saucetrack_surfaceVariant</item>
+		<item name="colorOnSurfaceVariant">@color/saucetrack_onSurfaceVariant</item>
+		<item name="colorOutline">@color/saucetrack_outline</item>
+		<item name="colorOutlineVariant">@color/saucetrack_outlineVariant</item>
+		<item name="colorSurfaceInverse">@color/saucetrack_inverseSurface</item>
+		<item name="colorOnSurfaceInverse">@color/saucetrack_inverseOnSurface</item>
+		<item name="colorPrimaryInverse">@color/saucetrack_inversePrimary</item>
+		<item name="colorPrimaryFixed">@color/saucetrack_primaryFixed</item>
+		<item name="colorOnPrimaryFixed">@color/saucetrack_onPrimaryFixed</item>
+		<item name="colorPrimaryFixedDim">@color/saucetrack_primaryFixedDim</item>
+		<item name="colorOnPrimaryFixedVariant">@color/saucetrack_onPrimaryFixedVariant</item>
+		<item name="colorSecondaryFixed">@color/saucetrack_secondaryFixed</item>
+		<item name="colorOnSecondaryFixed">@color/saucetrack_onSecondaryFixed</item>
+		<item name="colorSecondaryFixedDim">@color/saucetrack_secondaryFixedDim</item>
+		<item name="colorOnSecondaryFixedVariant">@color/saucetrack_onSecondaryFixedVariant</item>
+		<item name="colorTertiaryFixed">@color/saucetrack_tertiaryFixed</item>
+		<item name="colorOnTertiaryFixed">@color/saucetrack_onTertiaryFixed</item>
+		<item name="colorTertiaryFixedDim">@color/saucetrack_tertiaryFixedDim</item>
+		<item name="colorOnTertiaryFixedVariant">@color/saucetrack_onTertiaryFixedVariant</item>
+		<item name="colorSurfaceDim">@color/saucetrack_surfaceDim</item>
+		<item name="colorSurfaceBright">@color/saucetrack_surfaceBright</item>
+		<item name="colorSurfaceContainerLowest">@color/saucetrack_surfaceContainerLowest</item>
+		<item name="colorSurfaceContainerLow">@color/saucetrack_surfaceContainerLow</item>
+		<item name="colorSurfaceContainer">@color/saucetrack_surfaceContainer</item>
+		<item name="colorSurfaceContainerHigh">@color/saucetrack_surfaceContainerHigh</item>
+		<item name="colorSurfaceContainerHighest">@color/saucetrack_surfaceContainerHighest</item>
+	</style>
 	<!-- Totoro -->
 	<style name="ThemeOverlay.Kotatsu.Totoro">
 		<item name="colorPrimary">@color/totoro_primary</item>

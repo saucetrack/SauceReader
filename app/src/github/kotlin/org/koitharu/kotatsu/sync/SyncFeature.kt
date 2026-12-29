@@ -16,6 +16,12 @@ import javax.inject.Singleton
 /**
  * Google Drive sync as the shared code sees it. GitHub version only: the F-Droid version has its
  * own SyncFeature without sync, because Drive sign-in needs Google Play Services.
+ *
+ * SauceReader fork: disabled for now. Drive authorization is tied to the app's package name and
+ * signing certificate registered in a Google Cloud project; upstream's registration covers
+ * org.haziffe.dropsauce with their key, not app.saucetrack.reader with ours, so sign-in would
+ * fail. Re-enable (IS_AVAILABLE = true, restore startTriggers/beginSignIn) after registering
+ * this package + signing SHA-1 in our own Google Cloud project with the Drive API enabled.
  */
 @Singleton
 class SyncFeature @Inject constructor(
@@ -30,10 +36,10 @@ class SyncFeature @Inject constructor(
 	val isPeriodicEnabled: Boolean get() = syncSettings.isSignedIn && syncSettings.intervalMinutes > 0
 
 	/** Syncs on foreground and every few minutes while the app is open (see [SyncTrigger]). */
-	fun startTriggers() = trigger.init()
+	fun startTriggers() = Unit // disabled in this fork, see class doc
 
 	/** The consent screen to launch, or null when access was already granted. */
-	suspend fun beginSignIn(): PendingIntent? = repository.get().beginSignIn()
+	suspend fun beginSignIn(): PendingIntent? = throw UnsupportedOperationException("Drive sync disabled")
 
 	suspend fun finishSignIn(data: Intent?) = repository.get().finishSignIn(data)
 
@@ -44,7 +50,7 @@ class SyncFeature @Inject constructor(
 
 	companion object {
 
-		const val IS_AVAILABLE = true
+		const val IS_AVAILABLE = false
 
 		val settingsFragmentClass: Class<out Fragment>? = SyncSettingsFragment::class.java
 

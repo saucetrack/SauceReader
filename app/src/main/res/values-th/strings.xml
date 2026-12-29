@@ -807,7 +807,6 @@
     <string name="onboarding_restore_dropsauce">กู้คืนข้อมูลสำรอง Kotatsu</string>
     <string name="onboarding_restore_tachiyomi">กู้คืนรายการโปรด Tachi</string>
     <string name="onboarding_visit_website">เข้าชมเว็บไซต์</string>
-    <string name="onboarding_discord">เข้าร่วม Discord</string>
     <string name="onboarding_default_destination">ใช้พื้นที่จัดเก็บเริ่มต้นของแอป</string>
     <string name="onboarding_full_black_oled">ดำสนิทสำหรับหน้าจอ OLED</string>
     <string name="backup_date_">วันที่สำรองข้อมูล: %s</string>

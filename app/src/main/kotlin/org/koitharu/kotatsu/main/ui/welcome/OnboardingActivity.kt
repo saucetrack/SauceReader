@@ -24,6 +24,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.core.os.OpenDocumentDownloadsContract
 import org.koitharu.kotatsu.backup.local.ui.restore.RestoreDialogFragment
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.prefs.ColorScheme
@@ -54,13 +55,13 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
     private var syncStepDone by mutableIntStateOf(0)
 
     private val restoreTachiyomiLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        OpenDocumentDownloadsContract(),
     ) { uri ->
         if (uri != null) viewModel.restoreBackup(uri)
     }
 
     private val restoreDropSauceLauncher = registerForActivityResult(
-        ActivityResultContracts.OpenDocument(),
+        OpenDocumentDownloadsContract(),
     ) { uri ->
         if (uri != null) RestoreDialogFragment.show(supportFragmentManager, uri)
     }
@@ -184,21 +185,15 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                         onPermissionBattery = ::requestBatteryOptimizationPermission,
                         onSignInGoogle = if (SyncFeature.IS_AVAILABLE) viewModel::launchGoogleSignIn else null,
                         onRestoreDropSauce = {
-                            restoreDropSauceLauncher.launch(arrayOf("application/*", "*/*"))
+                            restoreDropSauceLauncher.launch(arrayOf("*/*"))
                         },
                         onRestoreTachiyomi = {
-                            restoreTachiyomiLauncher.launch(arrayOf("application/*", "*/*"))
+                            restoreTachiyomiLauncher.launch(arrayOf("*/*"))
                         },
-                        onOpenGithub = {
-                            openExternalLink(getString(R.string.url_github), getString(R.string.source_code))
-                        },
-                        onOpenDiscord = {
-                            openExternalLink(getString(R.string.url_discord_web), getString(R.string.discord))
-                        },
-                        onVisitWebsite = {
+                        onCreateSauceTrackerAccount = {
                             openExternalLink(
-                                getString(R.string.url_dropsauce_website),
-                                getString(R.string.onboarding_visit_website),
+                                SAUCETRACKER_SIGNUP_URL,
+                                getString(R.string.onboarding_saucetracker_signup),
                             )
                         },
                         onFinish = {
@@ -284,3 +279,5 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         }
     }
 }
+
+private const val SAUCETRACKER_SIGNUP_URL = "https://sauce-track.vercel.app/signup"

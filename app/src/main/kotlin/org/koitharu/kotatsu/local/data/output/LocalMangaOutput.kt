@@ -111,7 +111,8 @@ sealed class LocalMangaOutput(
 		): LocalMangaOutput? {
 			var i = 0
 			// A novel's chapters are prose, so it downloads into an epub instead of a cbz.
-			val isNovel = manga.source.isNovelSource
+			if (manga.source.isNovelSource) return null // comics-only: no novel/EPUB downloads
+			val isNovel = false
 			while (true) {
 				val fileName = if (i == 0) baseName else baseName + "_$i"
 				val dir = File(root, fileName)

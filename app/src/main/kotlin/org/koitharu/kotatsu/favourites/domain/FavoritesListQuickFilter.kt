@@ -67,11 +67,10 @@ class FavoritesListQuickFilter @AssistedInject constructor(
 				),
 			)
 		}
-		add(contentKindChip(selectedOptions))
 	}
 
 	private fun getSourceOptions(sources: List<MangaSource>): List<ListFilterOption.Source> {
-		val installedSources = mihonExtensionManager.getMihonMangaSources()
+		val installedSources = mihonExtensionManager.getMihonMangaSources().filterNot { it.isNovel }
 		return sources.mapNotNull { source ->
 			installedSources.firstOrNull { it == source }
 		}.distinctBy {

@@ -431,7 +431,13 @@ class MangaListActivity :
 
 		override fun run() {
 			if (sortOrder != null) {
-				filterOwner.filterCoordinator.setSortOrder(sortOrder)
+				// Entering via a Popular/Latest entry must land on that listing, not on a
+				// restored search/filter state (applyInAppSort clears it for Mihon sources).
+				if (filter == null) {
+					filterOwner.filterCoordinator.applyInAppSort(sortOrder)
+				} else {
+					filterOwner.filterCoordinator.setSortOrder(sortOrder)
+				}
 			}
 			if (filter != null) {
 				filterOwner.filterCoordinator.setAdjusted(filter)

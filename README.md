@@ -1,3 +1,14 @@
+> **SauceReader** — a comics-only fork of DropSauce with SauceTracker
+> (sauce-track.vercel.app) built in as a native tracker (trackers:
+> SauceTracker, MangaUpdates and MyAnimeList only). SauceReader is a
+> comic reader: Mihon/Tsundoku comic extensions and CBZ/ZIP/PDF comic files.
+> DropSauce's novel features (LNReader plugins, novel extensions, EPUB books)
+> are removed/disabled. See [NOTICE.md](NOTICE.md) for the fork notice,
+> licence and list of changes. The upstream DropSauce README follows below;
+> where it describes novel features, they do not apply to SauceReader.
+>
+> ---
+
 <p align="center">
   <img src="assets/app-icon-dark.svg" alt="DropSauce app icon" width="96" />
 </p>
@@ -5,11 +16,11 @@
 <h1 align="center">DropSauce</h1>
 
 <p align="center">
-  A lightweight, modern comic and novel reader for Android with a beautiful Material 3 Expressive design. Supports Mihon and LNReader extensions.
+  A lightweight, modern comic reader for Android with a beautiful Material 3 Expressive design. Supports Mihon comic extensions.
 </p>
 
 <p align="center">
-  <a href="https://github.com/HuzaifaKhalid1311/DropSauce/releases/download/v1.3.0/DropSauce-v1.3.0.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
+  <a href="https://github.com/saucetrack/SauceReader/releases/download/v0.1.3/SauceReader-v0.1.3.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
   <a href="https://f-droid.org/packages/org.haziffe.dropsauce/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
 </p>
 

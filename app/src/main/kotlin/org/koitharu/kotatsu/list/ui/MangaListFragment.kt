@@ -52,6 +52,9 @@ import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageActions
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesPageContent
 import org.koitharu.kotatsu.filter.data.PersistableFilter
+import org.koitharu.kotatsu.filter.ui.BrowseFilterChip
+import org.koitharu.kotatsu.filter.ui.SourceSortChip
+import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
 import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.QuickFilterListener
@@ -245,6 +248,9 @@ abstract class MangaListFragment :
 				router.showTagsCatalogSheet(excludeMode = false)
 			}
 
+			is SortOrder -> filter.applyInAppSort(data)
+			BrowseFilterChip -> router.showFilterSheet()
+			is SourceSortChip -> filter.applySourceSort(data.index, false)
 			is MangaTag -> filter.toggleTag(data, !chip.isChecked)
 			is PersistableFilter -> if (chip.isChecked) {
 				filter.clearSavedFilter()

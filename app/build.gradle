@@ -28,11 +28,11 @@ android {
 	}
 
 	defaultConfig {
-		applicationId = 'org.haziffe.dropsauce'
+		applicationId = 'app.saucetrack.reader'
 		minSdk = 26
 		targetSdk = 37
-		versionCode = 88
-		versionName = '1.3.0'
+		versionCode = 4
+		versionName = '0.1.3'
 		testInstrumentationRunner = 'org.koitharu.kotatsu.HiltTestRunner'
 		ksp {
 			arg('room.generateKotlin', 'true')
@@ -208,6 +208,7 @@ dependencies {
 	implementation libs.androidx.core.splashscreen
 	implementation libs.androidx.activity
 	implementation libs.androidx.fragment
+	implementation libs.androidx.fragment.compose
 	implementation libs.androidx.transition
 	implementation libs.androidx.collection
 	implementation libs.lifecycle.viewmodel

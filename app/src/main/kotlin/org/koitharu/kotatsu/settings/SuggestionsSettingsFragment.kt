@@ -199,17 +199,6 @@ private fun SuggestionsScreen(
 						enabled = enabled && hasSafeSources,
 					)
 				}
-				item { pos ->
-					SwitchSettingsItem(
-						title = stringResource(R.string.exclude_novels_from_suggestions),
-						subtitle = stringResource(R.string.exclude_novels_from_suggestions_summary),
-						checked = excludeNovels,
-						onCheckedChange = { excludeNovels = it },
-						icon = R.drawable.ic_auto_stories,
-						shape = pos.shape,
-						enabled = enabled,
-					)
-				}
 			}
 		}
 		item {

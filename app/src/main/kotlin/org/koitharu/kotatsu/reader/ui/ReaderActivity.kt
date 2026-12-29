@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import android.view.WindowManager
+import android.widget.Toast
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.viewModels
@@ -578,7 +579,13 @@ class ReaderActivity :
         if (mode == null) {
             return
         }
-        readerManager.isEpub = viewModel.getMangaOrNull()?.isEpub == true
+        if (viewModel.getMangaOrNull()?.isEpub == true) {
+            // Comics-only: legacy novel/EPUB entries from a restored backup cannot be opened.
+            Toast.makeText(this, R.string.novel_not_supported, Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        readerManager.isEpub = false
         if (settings.isAutoscrollEnabled(readerManager.isEpub) && !isTtsFab()) {
             viewModel.isAutoscrollEnabled.value = true
         } else {

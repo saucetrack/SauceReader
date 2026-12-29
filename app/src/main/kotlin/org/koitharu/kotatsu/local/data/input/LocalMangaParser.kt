@@ -503,7 +503,7 @@ class LocalMangaParser(private val uri: Uri) {
 		@Blocking
 		fun getOrNull(file: File): LocalMangaParser? = if (
 			file.canRead() &&
-			(file.isZipArchive || file.isEpubFile || file.isPdfFile || (file.isDirectory && file.hasMangaContent()))
+			(file.isZipArchive || file.isPdfFile || (file.isDirectory && file.hasMangaContent()))
 		) {
 			LocalMangaParser(file)
 		} else {

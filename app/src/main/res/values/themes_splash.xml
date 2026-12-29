@@ -15,6 +15,12 @@
 	<!-- Expressive follows the wallpaper, which is what the defaults do on Android 12+ -->
 	<style name="Theme.Kotatsu.Splash.Expressive" />
 
+	<style name="Theme.Kotatsu.Splash.SauceTrack">
+		<item name="windowSplashScreenBackground">@color/saucetrack_background</item>
+		<item name="splashShapeColor">@color/saucetrack_primary</item>
+		<item name="splashLogoColor">@color/saucetrack_onPrimary</item>
+	</style>
+
 	<style name="Theme.Kotatsu.Splash.Totoro">
 		<item name="windowSplashScreenBackground">@color/totoro_surfaceContainer</item>
 		<item name="splashShapeColor">@color/totoro_primary</item>

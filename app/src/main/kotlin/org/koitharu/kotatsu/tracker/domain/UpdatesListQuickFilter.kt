@@ -42,7 +42,6 @@ class UpdatesListQuickFilter @Inject constructor(
 				),
 			)
 		}
-		add(contentKindChip(selectedOptions))
 	}
 
 	private fun pruneStaleCategoryFilters(

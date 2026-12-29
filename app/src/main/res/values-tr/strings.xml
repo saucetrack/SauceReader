@@ -808,7 +808,6 @@
     <string name="onboarding_restore_dropsauce">Kotatsu yedeğini geri yükle</string>
     <string name="onboarding_restore_tachiyomi">Tachi favorilerini geri yükle</string>
     <string name="onboarding_visit_website">Web sitesini ziyaret et</string>
-    <string name="onboarding_discord">Discord\'a katıl</string>
     <string name="onboarding_default_destination">Varsayılan uygulama depolaması kullanılıyor</string>
     <string name="onboarding_full_black_oled">OLED için tam siyah</string>
     <string name="backup_date_">Yedek tarihi: %s</string>

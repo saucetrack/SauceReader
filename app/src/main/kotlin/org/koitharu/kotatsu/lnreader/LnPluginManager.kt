@@ -68,10 +68,9 @@ class LnPluginManager @Inject constructor(
 	}
 
 	private fun scan() {
-		installed = root.listFiles { file: File -> file.isDirectory }
-			?.mapNotNull { dir -> readPlugin(dir)?.let(::LnMangaSource) }
-			?.sortedBy { it.displayName.lowercase() }
-			.orEmpty()
+		// SauceReader is comics-only: LNReader novel plugins are never loaded,
+		// even if plugin files are present from a restored backup.
+		installed = emptyList()
 		state.value = installed
 	}
 
@@ -81,6 +80,8 @@ class LnPluginManager @Inject constructor(
 
 	/** Loads [pluginId]'s code into the JS realm if it is not there yet. Safe to call repeatedly. */
 	suspend fun ensureLoaded(pluginId: String) {
+		throw UnsupportedOperationException("Novel plugins are not supported in SauceReader")
+		@Suppress("UNREACHABLE_CODE")
 		val host = jsHost.get()
 		if (host.isLoaded(pluginId)) return
 		loadMutex.withLock {
@@ -113,6 +114,8 @@ class LnPluginManager @Inject constructor(
 		lang: String = "",
 		storeId: String? = null,
 	): LnPlugin {
+		throw UnsupportedOperationException("Novel plugins are not supported in SauceReader")
+		@Suppress("UNREACHABLE_CODE")
 		val reported = LnPlugin.fromJson(jsHost.get().install(pluginId, rawCode))
 		val metadata = reported.copy(
 			iconUrl = reported.iconUrl.ifEmpty { iconUrl },
@@ -144,7 +147,7 @@ class LnPluginManager @Inject constructor(
 		scan()
 	}
 
-	fun isInstalled(pluginId: String): Boolean = codeFile(pluginId).isFile
+	fun isInstalled(pluginId: String): Boolean = false // comics-only: novel plugins are never installed
 
 	private fun codeFile(pluginId: String) = File(File(root, pluginId), FILE_CODE)
 

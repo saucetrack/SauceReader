@@ -846,9 +846,8 @@ private fun ExtensionsSection(
 	imageLoader: ImageLoader,
 	actions: ExploreActions,
 ) {
-	val kinds = remember(isNovelFirst, isSingleKind) {
-		listOf(isNovelFirst, !isNovelFirst).take(if (isSingleKind) 1 else 2)
-	}
+	// SauceReader is comics-only: a single manga page, no novels tab.
+	val kinds = remember { listOf(false) }
 	val pagerState = rememberPagerState { kinds.size }
 	// Back to the first tab only when the tab setup changes, not when the screen is recreated (rotation)
 	val kindsSetup = (if (isNovelFirst) 1 else 0) + (if (isSingleKind) 2 else 0)
@@ -979,11 +978,6 @@ private fun ExtensionsToolbar(
 					overflow = TextOverflow.Ellipsis,
 				)
 				if (!isMultiKind) {
-					SingleKindBadge(
-						isNovel = kinds.firstOrNull() == true,
-						enabled = enabled,
-						onClick = actions::onKindLongClick,
-					)
 					layoutButton()
 				}
 			}

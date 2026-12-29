@@ -179,12 +179,14 @@ class MihonExtensionManager @Inject constructor(
 		}
 	}
 
-	fun getMihonMangaSources(): List<MihonMangaSource> = facade.getWrappedSources()
+	// SauceReader is comics-only: novel extension sources never resolve.
+	fun getMihonMangaSources(): List<MihonMangaSource> = facade.getWrappedSources().filterNot { it.isNovel }
 
-	fun getMihonMangaSourceById(sourceId: Long): MihonMangaSource? = facade.getWrappedSourceById(sourceId)
+	fun getMihonMangaSourceById(sourceId: Long): MihonMangaSource? =
+		facade.getWrappedSourceById(sourceId)?.takeUnless { it.isNovel }
 
 	fun getMihonMangaSourceByName(name: String): MihonMangaSource? {
-		val exact = facade.getWrappedSourceByName(name)
+		val exact = facade.getWrappedSourceByName(name)?.takeUnless { it.isNovel }
 		if (exact != null) return exact
 		val sourceId = name.removePrefix("MIHON_").substringBefore(':').toLongOrNull() ?: return null
 		return facade.getWrappedSourceById(sourceId)

@@ -37,6 +37,7 @@ import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.isAnimationsEnabled
 import org.koitharu.kotatsu.core.util.ext.setContentDescriptionAndTooltip
 import org.koitharu.kotatsu.databinding.NavigationRailFabBinding
+import org.koitharu.kotatsu.explore.ui.BrowseFragment
 import org.koitharu.kotatsu.explore.ui.ExploreFragment
 import org.koitharu.kotatsu.favourites.ui.container.FavouritesContainerFragment
 import org.koitharu.kotatsu.history.ui.HistoryListFragment
@@ -105,7 +106,7 @@ class MainNavigationDelegate(
 
 	override fun onNavigationItemReselected(item: MenuItem) {
 		if (isSyncingSelection) return
-		if (item.itemId == R.id.nav_explore) {
+		if (item.itemId == R.id.nav_explore || item.itemId == R.id.nav_browse) {
 			onExploreReselected?.invoke()
 			return
 		}
@@ -221,6 +222,7 @@ class MainNavigationDelegate(
 			R.id.nav_history -> HistoryListFragment::class.java
 			R.id.nav_favorites -> FavouritesContainerFragment::class.java
 			R.id.nav_explore -> ExploreFragment::class.java
+			R.id.nav_browse -> BrowseFragment::class.java
 			R.id.nav_feed -> FeedFragment::class.java
 			R.id.nav_local -> LocalListFragment::class.java
 			R.id.nav_suggestions -> SuggestionsFragment::class.java
@@ -230,7 +232,7 @@ class MainNavigationDelegate(
 		}
 		if (!setPrimaryFragment(newFragment, itemId)) {
 			// probably already selected
-			if (itemId == R.id.nav_explore) {
+			if (itemId == R.id.nav_explore || itemId == R.id.nav_browse) {
 				onExploreReselected?.invoke()
 			} else {
 				onNavigationItemReselected()
@@ -243,6 +245,7 @@ class MainNavigationDelegate(
 		is HistoryListFragment -> R.id.nav_history
 		is FavouritesContainerFragment -> R.id.nav_favorites
 		is ExploreFragment -> R.id.nav_explore
+		is BrowseFragment -> R.id.nav_browse
 		is FeedFragment -> R.id.nav_feed
 		is LocalListFragment -> R.id.nav_local
 		is SuggestionsFragment -> R.id.nav_suggestions
@@ -322,6 +325,7 @@ class MainNavigationDelegate(
 	private fun Fragment.scrollContentToTop(smooth: Boolean) {
 		when (this) {
 			is ExploreFragment -> scrollToTop(smooth)
+			is BrowseFragment -> scrollToTop(smooth)
 			is FeedFragment -> scrollToTop(smooth)
 			is FavouritesContainerFragment -> scrollToTop(smooth)
 			is HistoryListFragment -> scrollToTop(smooth)

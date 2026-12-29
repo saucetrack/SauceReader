@@ -12,10 +12,10 @@ enum class ScrobblerService(
 	val isBitmapIcon: Boolean = false,
 ) {
 
-	SHIKIMORI(1, R.string.shikimori, R.drawable.ic_shikimori),
-	ANILIST(2, R.string.anilist, R.drawable.ic_anilist),
+	// SauceReader trackers are only SauceTrack, MangaUpdates and MyAnimeList.
 	MAL(3, R.string.mal, R.drawable.ic_mal),
-	KITSU(4, R.string.kitsu, R.drawable.ic_kitsu),
-	MANGABAKA(5, R.string.mangabaka, R.drawable.ic_mangabaka, isBitmapIcon = true),
-	COMICK(6, R.string.comick, R.drawable.ic_comick),
+	// PNG, not ic_saucetrack: that is an <inset> drawable, which Compose painterResource
+	// cannot load (crash in ScrobblerLabel). sauce_icon is the same mark as a raster.
+	SAUCETRACK(7, R.string.saucetrack, R.drawable.sauce_icon, isBitmapIcon = true),
+	MANGAUPDATES(8, R.string.mangaupdates, R.drawable.ic_mangaupdates),
 }

@@ -240,6 +240,7 @@ class MangaSourcesRepository @Inject constructor(
 		val appLang = appLanguage
 		return manager.getMihonMangaSources()
 			.filter { it.contentWarning <= contentFilter }
+			.filterNot { it.isNovel } // SauceReader is comics-only
 			.filterNot { it.pkgName in hiddenPackages }
 			.groupBy { it.pkgName to it.catalogueSource.name }
 			.mapNotNull { (key, group) ->
@@ -383,7 +384,7 @@ class MangaSourcesRepository @Inject constructor(
 		val manager = mihonExtensionManager ?: return emptyList()
 		manager.initialize()
 		val contentFilter = settings.contentFilter
-		return manager.getMihonMangaSources().filter { it.contentWarning <= contentFilter }
+		return manager.getMihonMangaSources().filter { it.contentWarning <= contentFilter && !it.isNovel }
 	}
 
 	fun observeMihonSources(): Flow<List<MihonMangaSource>> {

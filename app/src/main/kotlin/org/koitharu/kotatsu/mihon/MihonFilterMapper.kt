@@ -253,6 +253,47 @@ object MihonFilterMapper {
 		return null
 	}
 
+
+	/** A Daily / Popular Today listing a Mihon source really offers through its sort control. */
+	data class ListingSortOption(
+		val isDaily: Boolean,
+		val index: Int,
+		val path: String,
+		val isSelect: Boolean,
+	) {
+		/** Encoded sort tag key this option produces when applied (descending for Filter.Sort). */
+		val tagKey: String
+			get() = if (isSelect) "$SORT_KEY_PREFIX$path=$index" else "$SORT_KEY_PREFIX$path=$index:d"
+	}
+
+	/**
+	 * Daily / Popular Today options from the source's own sort control, if it has them.
+	 * Only values the source itself names Daily/Today qualify; nothing is faked for
+	 * sources without such a listing.
+	 */
+	fun listingSortOptions(filters: FilterList): List<ListingSortOption> {
+		val ref = findSortFilter(filters) ?: return emptyList()
+		val values: List<String>
+		val isSelect: Boolean
+		when (ref) {
+			is SortRef.OfSort -> { values = ref.filter.values.toList(); isSelect = false }
+			is SortRef.OfSelect -> { values = ref.filter.values.map { it.toString() }; isSelect = true }
+		}
+		val result = ArrayList<ListingSortOption>(2)
+		values.forEachIndexed { index, value ->
+			val v = value.lowercase()
+			when {
+				"today" in v -> if (result.none { !it.isDaily }) {
+					result += ListingSortOption(false, index, ref.path, isSelect)
+				}
+				"daily" in v -> if (result.none { it.isDaily }) {
+					result += ListingSortOption(true, index, ref.path, isSelect)
+				}
+			}
+		}
+		return result.sortedByDescending { it.isDaily }
+	}
+
 	private fun isSortName(name: String): Boolean {
 		val n = name.lowercase()
 		return n.contains("sort") || n.contains("order")

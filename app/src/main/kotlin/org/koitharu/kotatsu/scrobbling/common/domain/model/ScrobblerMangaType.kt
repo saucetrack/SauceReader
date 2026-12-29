@@ -12,10 +12,9 @@ import org.koitharu.kotatsu.R
  */
 enum class ScrobblerMangaType(@StringRes val titleResId: Int) {
 
-	MANGA(R.string.content_type_manga),
-	NOVEL(R.string.content_type_novel),
+	MANGA(R.string.content_type_manga), // SauceReader is comics-only: no novel type
 	;
 
 	val isNovel: Boolean
-		get() = this == NOVEL
+		get() = false // comics-only
 }

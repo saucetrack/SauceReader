@@ -99,6 +99,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.toChipModel
+import org.koitharu.kotatsu.filter.ui.BrowseFilterChip
+import org.koitharu.kotatsu.filter.ui.SourceSortChip
+import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.core.ui.compose.windowBounds
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
@@ -481,8 +484,14 @@ private fun QuickFilterChip(
 	)
 	val tint = if (model.tint != 0) colorResource(model.tint) else null
 	val baseOutline = tint ?: colors.outlineVariant
+	// SauceReader listing chips (Popular/Latest/Filter/New): selected = filled SauceTracker blue.
+	val isListingChip = model.data is SortOrder || model.data == BrowseFilterChip || model.data is SourceSortChip
 	val container by animateColorAsState(
-		if (isChecked) colors.secondaryContainer else colors.surface,
+		when {
+			isChecked && isListingChip -> colors.primary
+			isChecked -> colors.secondaryContainer
+			else -> colors.surface
+		},
 		ChipColorSpec,
 		label = "container",
 	)
@@ -491,8 +500,16 @@ private fun QuickFilterChip(
 		ChipColorSpec,
 		label = "stroke",
 	)
-	val textColor = tint ?: if (isChecked) colors.onSecondaryContainer else colors.onSurface
-	val iconTint = if (isChecked) colors.onSecondaryContainer else tint ?: colors.onSurface
+	val textColor = tint ?: when {
+		isChecked && isListingChip -> colors.onPrimary
+		isChecked -> colors.onSecondaryContainer
+		else -> colors.onSurface
+	}
+	val iconTint = when {
+		isChecked && isListingChip -> colors.onPrimary
+		isChecked -> colors.onSecondaryContainer
+		else -> tint ?: colors.onSurface
+	}
 	val hasTrailing = model.isDropdown || model.isCloseable
 	val title = model.title?.toString() ?: if (model.titleResId != 0) stringResource(model.titleResId) else ""
 	val hasText = title.isNotEmpty() || model.counter > 0

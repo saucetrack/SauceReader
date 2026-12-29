@@ -805,7 +805,6 @@
     <string name="onboarding_restore_dropsauce">恢复 Kotatsu 备份</string>
     <string name="onboarding_restore_tachiyomi">恢复 Tachi 收藏</string>
     <string name="onboarding_visit_website">访问网站</string>
-    <string name="onboarding_discord">加入 Discord</string>
     <string name="onboarding_default_destination">使用应用默认存储目录</string>
     <string name="onboarding_full_black_oled">OLED 纯黑主题</string>
     <string name="backup_date_">备份日期：%s</string>

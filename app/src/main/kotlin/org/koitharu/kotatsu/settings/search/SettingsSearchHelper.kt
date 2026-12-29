@@ -328,7 +328,6 @@ class SettingsSearchHelper @Inject constructor(
 				addItem(AppSettings.KEY_SUGGESTIONS_NOTIFICATIONS, R.string.notifications_enable, R.string.suggestions_notifications_summary, crumbs + ctx.getString(R.string.suggestions), SuggestionsSettingsFragment::class.java)
 				addItem(AppSettings.KEY_SUGGESTIONS_EXCLUDE_TAGS, R.string.suggestions_excluded_genres, R.string.suggestions_excluded_genres_summary, crumbs + ctx.getString(R.string.suggestions), SuggestionsSettingsFragment::class.java)
 				addItem(AppSettings.KEY_SUGGESTIONS_EXCLUDE_NSFW, R.string.exclude_nsfw_from_suggestions, R.string.exclude_nsfw_from_suggestions_summary, crumbs + ctx.getString(R.string.suggestions), SuggestionsSettingsFragment::class.java)
-				addItem(AppSettings.KEY_SUGGESTIONS_EXCLUDE_NOVELS, R.string.exclude_novels_from_suggestions, R.string.exclude_novels_from_suggestions_summary, crumbs + ctx.getString(R.string.suggestions), SuggestionsSettingsFragment::class.java)
 				addItem(AppSettings.KEY_RELATED_MANGA, R.string.related_manga, R.string.related_manga_summary, crumbs, ServicesSettingsFragment::class.java)
 				addItem(AppSettings.KEY_STATS_ENABLED, R.string.reading_stats, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 				addItem(AppSettings.KEY_READING_TIME, R.string.reading_time_estimation, R.string.reading_time_estimation_summary, crumbs, ServicesSettingsFragment::class.java)
@@ -338,10 +337,9 @@ class SettingsSearchHelper @Inject constructor(
 				addItem(AppSettings.KEY_SCROBBLING_PROGRESS_SYNC, R.string.sync_progress_from_tracking, R.string.sync_progress_from_tracking_summary, crumbs, ServicesSettingsFragment::class.java)
 				addItem("bulk_track", R.string.bulk_track, R.string.bulk_track_summary, crumbs, ServicesSettingsFragment::class.java)
 				addItem(AppSettings.KEY_TRACKER_TITLE_LANGUAGE, R.string.tracker_title_language, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java, keywordText = listOf("english", "romaji", "romanized", "native", "korean", "japanese"))
-				addItem("anilist", R.string.anilist, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
-				addItem("kitsu", R.string.kitsu, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
+				addItem("saucetrack", R.string.saucetrack, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
+				addItem("mangaupdates", R.string.mangaupdates, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 				addItem("mal", R.string.mal, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
-				addItem("shikimori", R.string.shikimori, breadcrumbs = crumbs, fragmentClass = ServicesSettingsFragment::class.java)
 			}
 			group(sectionCrumbs, ctx.getString(R.string.discord)) { crumbs ->
 				addItem(AppSettings.KEY_DISCORD_RPC, R.string.discord_rpc, R.string.discord_rpc_summary, crumbs, ServicesSettingsFragment::class.java)
@@ -361,7 +359,6 @@ class SettingsSearchHelper @Inject constructor(
 			group(sectionCrumbs, "Links") { crumbs ->
 				addItem("about_help", R.string.user_manual, R.string.url_user_manual, crumbs, AboutSettingsFragment::class.java)
 				addItem("about_github", R.string.source_code, R.string.url_github, crumbs, AboutSettingsFragment::class.java)
-				addItem("about_discord", R.string.discord, R.string.url_discord_web, crumbs, AboutSettingsFragment::class.java)
 				addItem("about_licenses", R.string.licenses, R.string.licenses_summary, crumbs, AboutSettingsFragment::class.java)
 			}
 			group(sectionCrumbs, "Diagnostics") { crumbs ->

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name" translatable="false">DropSauce</string>
+    <string name="app_name" translatable="false">SauceReader</string>
     <string name="local_storage">Local storage</string>
     <string name="favourites">Favorites</string>
     <string name="favorite">Favorite</string>
@@ -62,6 +62,7 @@
     <string name="by_rating">Rating</string>
     <string name="sort_order">Sorting order</string>
     <string name="filter">Filter</string>
+    <string name="new_stories">New</string>
     <string name="extension_filters">Extension Filter</string>
     <string name="category_filter">Category Filter</string>
     <string name="theme">Theme</string>
@@ -79,7 +80,7 @@
     <string name="_import">Import</string>
     <string name="delete">Delete</string>
     <string name="operation_not_supported">This operation is not supported</string>
-    <string name="text_file_not_supported">Only .cbz, .cbr, .zip, .pdf and .epub files are supported</string>
+    <string name="text_file_not_supported">Only .cbz, .cbr, .zip and .pdf files are supported</string>
     <string name="no_description">No description</string>
     <string name="clear_pages_cache">Clear page cache</string>
     <string name="text_file_sizes">B|kB|MB|GB|TB</string>
@@ -238,6 +239,8 @@
     <string name="data_restored_with_errors">The data was restored, but there are errors</string>
     <string name="backup_include_source_settings">Source settings</string>
     <string name="restore_report_restored_simple">Restored items: %1$d manga</string>
+    <string name="restore_report_skipped">Skipped %1$d unreadable entries; everything else was restored</string>
+    <string name="backup_picker_help">Backup not showing in the picker? Copy it to your Downloads folder with My Files first, then restore from there. Android hides backups kept inside another app\'s folder, and unknown file types don\'t appear in Recent.</string>
     <string name="just_now">Just now</string>
     <string name="yesterday">Yesterday</string>
     <string name="group">Group</string>
@@ -349,7 +352,7 @@
     <string name="sync_data_deleted">Sync data deleted from Google Drive</string>
     <string name="sync_section_sync">Sync</string>
     <string name="sync_section_sync_info">What you choose above is saved in your Google Drive and kept the same on all your devices. Sign in on a new device to get it all back. Sync runs by itself whenever you open or leave the app.</string>
-    <string name="sync_legacy_device">A device with an older version of DropSauce is still syncing. Update it so it also gets the changes made here.</string>
+    <string name="sync_legacy_device">A device with an older version of SauceReader is still syncing. Update it so it also gets the changes made here.</string>
     <string name="sync_content_favourites">Favorites &amp; categories</string>
     <string name="sync_content_history">History &amp; reading progress</string>
     <string name="sync_content_bookmarks">Bookmarks</string>
@@ -447,7 +450,7 @@
     <string name="no_bookmarks_summary">You can create bookmark while reading manga</string>
     <string name="bookmarks_removed">Bookmarks removed</string>
     <string name="no_external_source_installed">No external source found</string>
-    <string name="manage_manga_extensions_from_settings_icon">Install manga or novel extensions from the manage option to start reading</string>
+    <string name="manage_manga_extensions_from_settings_icon">Install manga extensions from the manage option to start reading</string>
     <string name="store_kind_manga">Manga</string>
     <string name="store_kind_novel">Novels</string>
     <string name="explore_tabs">Tabs</string>
@@ -456,13 +459,16 @@
     <string name="manga_only">Manga only</string>
     <string name="novels_only">Novels only</string>
     <string name="store_kind_mixed">Manga &amp; novels</string>
-    <string name="stores_supported_kinds_note">This app supports Mihon manga extensions, Tsundoku novel extensions and LNReader novel plugins. Add a store index url and the type is detected automatically.</string>
+    <string name="stores_supported_kinds_note">This app supports Mihon manga extensions. Add a store index url and the type is detected automatically.</string>
     <string name="no_novel_extension_installed">No novel extension found</string>
     <string name="random">Random</string>
     <string name="categories_delete_confirm">Are you sure you want to delete the selected favorite categories?\nAll manga in it will be lost and this cannot be undone.</string>
     <string name="reorder">Reorder</string>
     <string name="empty">Empty</string>
     <string name="explore">Explore</string>
+    <string name="browse">Browse</string>
+    <string name="sources">Sources</string>
+    <string name="browse_extensions_summary">Install, update and remove comic extensions, or manage the extension stores they come from.</string>
     <string name="confirm_exit">Press "Back" again to exit</string>
     <string name="exit_confirmation_summary">Press "Back" twice to exit the app</string>
     <string name="exit_confirmation">Exit confirmation</string>
@@ -559,7 +565,7 @@
     <string name="extension_download_failed">Extension download failed. Check your connection and try again.</string>
     <string name="user_agent">UserAgent header</string>
     <string name="settings_apply_restart_required">Please restart the application to apply these changes</string>
-    <string name="comics_archive_import_description">Select one or more .cbz, .cbr, .zip, .pdf or .epub files. Each file is imported as a separate title: PDFs are converted to comic pages, EPUB books keep their text chapters.</string>
+    <string name="comics_archive_import_description">Select one or more .cbz, .cbr, .zip or .pdf files. Each file is imported as a separate title: PDFs are converted to comic pages.</string>
     <string name="folder_with_images_import_description">Select a folder to import as a single title. PDF files inside become chapters, EPUB files become volumes, otherwise each archive or subfolder becomes a chapter.</string>
     <string name="epub_text_size">Text size</string>
 	<string name="epub_font_family">Font</string>
@@ -663,6 +669,25 @@
     <string name="kitsu" translatable="false">Kitsu</string>
     <string name="mangabaka" translatable="false">MangaBaka</string>
     <string name="comick" translatable="false">Comick</string>
+    <string name="saucetrack" translatable="false">SauceTracker</string>
+    <string name="mangaupdates" translatable="false">MangaUpdates</string>
+    <string name="mangaupdates_login_hint">Sign in with your MangaUpdates username and password. Only the session token is stored, never your password.</string>
+    <string name="saucetrack_invalid_key">That does not look like a SauceTracker API key. Keys start with st_</string>
+    <string name="saucetrack_full_key_required">That is a progress-only key. Create a full-scope key in SauceTracker Settings, then API keys, and paste that instead</string>
+    <string name="saucetrack_account">SauceTracker account</string>
+    <string name="connect_saucetracker">Connect SauceTracker</string>
+    <string name="saucetracker_connect_hint">Sign in on the SauceTracker site and approve to connect.</string>
+    <string name="saucetracker_connecting">Connecting to SauceTracker…</string>
+    <string name="saucetracker_connected_as">Connected as %1$s</string>
+    <string name="saucetracker_connect_cancelled">Connection cancelled</string>
+    <string name="saucetracker_connect_invalid">That connection code was not valid. Tap Connect SauceTracker to try again.</string>
+    <string name="saucetracker_connect_expired">That connection code expired or was already used. Tap Connect SauceTracker to get a fresh one.</string>
+    <string name="saucetracker_connect_rate_limited">Too many connection attempts. Wait a minute, then tap Connect SauceTracker again.</string>
+    <string name="saucetracker_connect_failed">Could not connect to SauceTracker. Check your connection and try again.</string>
+    <string name="tracking_batch_done">Tracking updated: %1$s</string>
+    <string name="tracking_batch_failed">%1$s failed</string>
+    <string name="fork_credit_title">Based on DropSauce</string>
+    <string name="fork_credit_summary">SauceReader is a fork of DropSauce by HuzaifaKhalid1311, free and open source under the GNU GPL v3. Tap to visit the upstream project</string>
     <string name="comick_permissions_required">Comick needs both library changes and ongoing sync allowed. Sign in again and tick them on the Comick page</string>
     <string name="email_password_enter_hint">Enter your email and password to continue</string>
     <string name="downloaded">Downloaded</string>
@@ -812,14 +837,14 @@
     <string name="onboarding_permission_notifications">Allow notifications</string>
     <string name="onboarding_permission_battery">Disable battery optimization</string>
     <string name="onboarding_finish_title">All set</string>
-    <string name="onboarding_finish_description">Join the DropSauce community and visit our website to stay up to date.</string>
+    <string name="onboarding_finish_description">Track everything you read on SauceTracker at sauce-track.vercel.app.</string>
     <string name="onboarding_sync_title">Sync &amp; Restore</string>
     <string name="onboarding_sync_description">Sign in with Google to sync your library across devices, or restore a backup to pick up where you left off.</string>
     <string name="onboarding_restore_description">Restore a backup to pick up where you left off.</string>
     <string name="onboarding_restore_dropsauce">Restore Kotatsu backup</string>
     <string name="onboarding_restore_tachiyomi">Restore Tachi favorites</string>
     <string name="onboarding_visit_website">Visit website</string>
-    <string name="onboarding_discord">Join Discord</string>
+    <string name="onboarding_saucetracker_signup">Create a SauceTracker account</string>
     <string name="onboarding_default_destination">Using default app storage</string>
     <string name="onboarding_full_black_oled">Full black for OLED</string>
     <string name="backup_date_">Backup date: %s</string>
@@ -961,7 +986,7 @@
     <string name="show_pages_thumbs">Show pages thumbnails</string>
     <string name="show_pages_thumbs_summary">Enable the \"Pages\" tab on the details screen</string>
     <string name="error_no_data_received">No data was received from server</string>
-    <string name="unsupported_backup_message">Please select a valid DropSauce or Mihon backup file</string>
+    <string name="unsupported_backup_message">Please select a valid SauceReader, DropSauce or Mihon backup file</string>
     <string name="list_ellipsize_pattern" translatable="false">(+%d)</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
@@ -1126,12 +1151,14 @@
     <string name="no_alternatives_found">No alternatives found for \"%s\"</string>
     <string name="manga_fix_prompt">This function will find alternative sources for the selected manga. The task will take some time and will proceed in the background</string>
     <string name="content_type_novel">Novel</string>
+    <string name="novel_not_supported">Novels are not supported in SauceReader</string>
     <string name="content_type_manhua">Manhua</string>
     <string name="content_type_manhwa">Manhwa</string>
     <string name="recently_added">Recently added</string>
     <string name="added_long_ago">Added long ago</string>
     <string name="popular_in_hour">Popular this hour</string>
     <string name="popular_today">Popular today</string>
+    <string name="daily">Daily</string>
     <string name="popular_in_week">Popular this week</string>
     <string name="popular_in_month">Popular this month</string>
     <string name="popular_in_year">Popular this year</string>
@@ -1192,7 +1219,7 @@
     <string name="shizuku_summary">Grant privileged access via Shizuku for silent, no-prompt installs</string>
     <string name="shizuku_not_installed">Shizuku is not installed. Install it, start it, then try again.</string>
     <string name="shizuku_not_running">Shizuku is not running. Start the Shizuku app first.</string>
-    <string name="shizuku_permission_denied">Shizuku permission was denied. Allow DropSauce in Shizuku and try again.</string>
+    <string name="shizuku_permission_denied">Shizuku permission was denied. Allow SauceReader in Shizuku and try again.</string>
     <string name="shizuku_install_failed">Silent installation failed. %1$s</string>
     <string name="shizuku_invalid_package">The downloaded extension APK is invalid or has an unexpected package name.</string>
     <string name="ext_auto_update_title">Auto-update extensions</string>
@@ -1309,6 +1336,7 @@
     <string name="reader_multitask">Open reader in a separate task</string>
     <string name="reader_multitask_summary">Allows you to keep multiple readers with different manga open at the same time</string>
     <string name="theme_name_itsuka">Itsuka</string>
+    <string name="theme_name_saucetrack">SauceTracker</string>
     <string name="theme_name_totoro">Totoro</string>
     <string name="book_effect">Yellowish background (blue filter)</string>
     <string name="local_storage_cleanup">Local storage cleanup</string>
@@ -1324,7 +1352,7 @@
     <string name="discord_app_outdated">Your Discord app is too old for this. Tap to update it</string>
     <string name="discord_app_unavailable">Can\'t reach the Discord app. Open it and check you\'re signed in</string>
     <string name="discord_rpc_summary">Show your reading status on Discord</string>
-    <string name="discord_rpc_description">Get DropSauce on GitHub</string>
+    <string name="discord_rpc_description">Reading with SauceReader</string>
     <string name="reading_s">Reading %s</string>
     <string name="rpc_skip_nsfw_summary">Do not use RPC for adult content</string>
     <string name="unavailable">Unavailable</string>

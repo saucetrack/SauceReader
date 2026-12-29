@@ -7,7 +7,8 @@ import androidx.core.net.toUri
 import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerRepositoryMap
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
-import org.koitharu.kotatsu.scrobbling.kitsu.ui.KitsuAuthActivity
+import org.koitharu.kotatsu.scrobbling.mangaupdates.ui.MangaUpdatesAuthActivity
+import org.koitharu.kotatsu.scrobbling.saucetrack.ui.SauceTrackAuthActivity
 import javax.inject.Inject
 
 class ScrobblerAuthHelper @Inject constructor(
@@ -26,17 +27,21 @@ class ScrobblerAuthHelper @Inject constructor(
 
 	@SuppressLint("UnsafeImplicitIntentLaunch")
 	fun startAuth(context: Context, scrobbler: ScrobblerService) = runCatching {
-		if (scrobbler == ScrobblerService.KITSU) {
-			launchKitsuAuth(context)
-		} else {
-			val repository = repositoriesMap[scrobbler]
-			val intent = Intent(Intent.ACTION_VIEW)
-			intent.data = repository.oauthUrl.toUri()
-			context.startActivity(intent)
-		}
-	}
+		when (scrobbler) {
+			ScrobblerService.SAUCETRACK ->
+				// API key paste screen, no browser OAuth
+				context.startActivity(Intent(context, SauceTrackAuthActivity::class.java))
 
-	private fun launchKitsuAuth(context: Context) {
-		context.startActivity(Intent(context, KitsuAuthActivity::class.java))
+			ScrobblerService.MANGAUPDATES ->
+				// Username/password screen, no browser OAuth
+				context.startActivity(Intent(context, MangaUpdatesAuthActivity::class.java))
+
+			else -> {
+				val repository = repositoriesMap[scrobbler]
+				val intent = Intent(Intent.ACTION_VIEW)
+				intent.data = repository.oauthUrl.toUri()
+				context.startActivity(intent)
+			}
+		}
 	}
 }

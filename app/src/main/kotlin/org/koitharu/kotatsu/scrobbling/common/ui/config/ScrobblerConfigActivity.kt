@@ -39,7 +39,6 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
-		// The Comick filter can only match the whole scheme, so stray links of that scheme land here too
 		if (intent.action == Intent.ACTION_VIEW && intent.data?.let(::serviceOf) == null) {
 			finish()
 			return
@@ -143,21 +142,13 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 	}
 
 	companion object {
-		const val HOST_SHIKIMORI_AUTH = "shikimori-auth"
-		const val HOST_ANILIST_AUTH = "anilist-auth"
 		const val HOST_MAL_AUTH = "mal-auth"
-		const val HOST_KITSU_AUTH = "kitsu-auth"
-		const val HOST_MANGABAKA_AUTH = "mangabaka-auth"
-		const val HOST_COMICK_AUTH = "comick-auth"
+		const val HOST_MANGAUPDATES_AUTH = "mangaupdates-auth"
 
-		/** The service an auth redirect belongs to; Comick's redirect has no host, its name is the path. */
-		fun serviceOf(uri: Uri): ScrobblerService? = when (uri.host ?: uri.path?.removePrefix("/")) {
-			HOST_SHIKIMORI_AUTH -> ScrobblerService.SHIKIMORI
-			HOST_ANILIST_AUTH -> ScrobblerService.ANILIST
+		/** The service an auth redirect belongs to. */
+		fun serviceOf(uri: Uri): ScrobblerService? = when (uri.host) {
 			HOST_MAL_AUTH -> ScrobblerService.MAL
-			HOST_KITSU_AUTH -> ScrobblerService.KITSU
-			HOST_MANGABAKA_AUTH -> ScrobblerService.MANGABAKA
-			HOST_COMICK_AUTH -> ScrobblerService.COMICK
+			HOST_MANGAUPDATES_AUTH -> ScrobblerService.MANGAUPDATES
 			else -> null
 		}
 	}

@@ -149,7 +149,8 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 	val theme: Int
 		get() = prefs.getString(KEY_THEME, null)?.toIntOrNull()
-			?: AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+			// SauceReader: dark SauceTrack theme on first run; changeable in Appearance
+			?: AppCompatDelegate.MODE_NIGHT_YES
 
 	fun setTheme(mode: Int) = prefs.edit {
 		putString(KEY_THEME, mode.toString())
@@ -192,9 +193,13 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() {
 			val raw = prefs.getString(KEY_NAV_MAIN, null)?.split(',')
 			val items = if (raw.isNullOrEmpty()) {
-				listOf(NavItem.FAVORITES, NavItem.FEED, NavItem.HISTORY, NavItem.EXPLORE)
+				listOf(NavItem.FAVORITES, NavItem.FEED, NavItem.HISTORY, NavItem.BROWSE)
 			} else {
-				raw.mapNotNull { x -> NavItem.entries.find(x) }.ifEmpty { listOf(NavItem.EXPLORE) }
+				// SauceReader: a stored Explore tab becomes the Browse destination
+				raw.mapNotNull { x -> NavItem.entries.find(x) }
+					.map { if (it == NavItem.EXPLORE) NavItem.BROWSE else it }
+					.distinct()
+					.ifEmpty { listOf(NavItem.BROWSE) }
 			}
 			return items.take(6) // MainNavigationDelegate.MAX_ITEM_COUNT
 		}

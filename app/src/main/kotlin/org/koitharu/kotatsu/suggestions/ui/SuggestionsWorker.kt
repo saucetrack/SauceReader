@@ -227,11 +227,8 @@ class SuggestionsWorker @AssistedInject constructor(
 
 	private suspend fun getSources(): List<MangaSource> {
 		val sources = sourcesRepository.getEnabledSources().forSuggestions(appSettings.isSuggestionsExcludeNsfw)
-		return if (appSettings.isSuggestionsExcludeNovels) {
-			sources.filterNot { it.isNovelSource }
-		} else {
-			sources
-		}.shuffled()
+		// Comics-only: novel sources never feed suggestions.
+		return sources.filterNot { it.isNovelSource }.shuffled()
 	}
 
 	private suspend fun getList(

@@ -808,7 +808,6 @@
     <string name="onboarding_restore_dropsauce">Kotatsu-Backup wiederherstellen</string>
     <string name="onboarding_restore_tachiyomi">Tachi-Favoriten wiederherstellen</string>
     <string name="onboarding_visit_website">Website besuchen</string>
-    <string name="onboarding_discord">Discord beitreten</string>
     <string name="onboarding_default_destination">Standard-App-Speicher wird genutzt</string>
     <string name="onboarding_full_black_oled">Reines Schwarz für OLED</string>
     <string name="backup_date_">Backup-Datum: %s</string>

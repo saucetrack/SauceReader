@@ -258,6 +258,15 @@ private fun AboutScreen(
 			SettingsGroup(title = "Links") {
 				item { pos ->
 					ActionSettingsItem(
+						title = stringResource(R.string.fork_credit_title),
+						subtitle = stringResource(R.string.fork_credit_summary),
+						icon = R.drawable.ic_license,
+						shape = pos.shape,
+						onClick = { onOpenLink(R.string.url_upstream_github, R.string.fork_credit_title) },
+					)
+				}
+				item { pos ->
+					ActionSettingsItem(
 						title = stringResource(R.string.user_manual),
 						subtitle = stringResource(R.string.url_user_manual),
 						icon = R.drawable.ic_book_page,
@@ -272,15 +281,6 @@ private fun AboutScreen(
 						icon = R.drawable.ic_open_external,
 						shape = pos.shape,
 						onClick = { onOpenLink(R.string.url_github, R.string.source_code) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = stringResource(R.string.discord),
-						subtitle = stringResource(R.string.url_discord_web),
-						icon = R.drawable.ic_discord,
-						shape = pos.shape,
-						onClick = { onOpenLink(R.string.url_discord_web, R.string.discord) },
 					)
 				}
 				item { pos ->

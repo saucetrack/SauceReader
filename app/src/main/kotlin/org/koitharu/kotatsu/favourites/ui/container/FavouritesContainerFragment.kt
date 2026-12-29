@@ -359,6 +359,7 @@ class FavouritesContainerFragment :
 								hostWidthPx = pagerWidthPx,
 								hostHeightPx = pagerHeightPx,
 								chipHeightPx = chipHeightPx,
+								showQuickFilter = false,
 							)
 						}
 					}

@@ -13,6 +13,7 @@ enum class ColorScheme(
 	@StyleRes val splashThemeResId: Int,
 ) {
 
+	SAUCETRACK(R.style.ThemeOverlay_Kotatsu_SauceTrack, R.string.theme_name_saucetrack, R.style.Theme_Kotatsu_Splash_SauceTrack),
 	DEFAULT(R.style.ThemeOverlay_Kotatsu_Totoro, R.string.theme_name_totoro, R.style.Theme_Kotatsu_Splash_Totoro),
 	EXPRESSIVE(R.style.ThemeOverlay_Kotatsu_Expressive, R.string.theme_name_expressive, R.style.Theme_Kotatsu_Splash_Expressive),
 	MIKU(R.style.ThemeOverlay_Kotatsu_Miku, R.string.theme_name_miku, R.style.Theme_Kotatsu_Splash_Miku),
@@ -32,12 +33,10 @@ enum class ColorScheme(
 
 	companion object {
 
+		// SauceReader: SauceTrack navy/blue is the default first-run look;
+		// every upstream scheme stays available in Appearance settings.
 		val default: ColorScheme
-			get() = if (DynamicColors.isDynamicColorAvailable()) {
-				EXPRESSIVE
-			} else {
-				DEFAULT
-			}
+			get() = SAUCETRACK
 
 		fun getAvailableList(): List<ColorScheme> {
 			val list = ColorScheme.entries.toMutableList()

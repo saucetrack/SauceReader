@@ -80,6 +80,7 @@ import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreState
 import org.koitharu.kotatsu.settings.sources.catalog.StoreHealth
 import org.koitharu.kotatsu.settings.sources.catalog.extensionStoreDisplayLabels
 import org.koitharu.kotatsu.settings.sources.catalog.extensionStoreKind
+import org.koitharu.kotatsu.settings.sources.catalog.isNovelExtension
 import kotlin.math.roundToInt
 
 @Composable
@@ -307,8 +308,8 @@ private fun StoreDescription(
 ) {
 	val kind = when (remember(item.catalog) { item.catalog.extensionStoreKind() }) {
 		ExtensionStoreKind.MANGA -> stringResource(R.string.store_kind_manga)
-		ExtensionStoreKind.NOVEL -> stringResource(R.string.store_kind_novel)
-		ExtensionStoreKind.MIXED -> stringResource(R.string.store_kind_mixed)
+		ExtensionStoreKind.NOVEL -> null // comics-only: novel stores show no kind label
+		ExtensionStoreKind.MIXED -> stringResource(R.string.store_kind_manga)
 		null -> null
 	}
 	Column(Modifier.fillMaxWidth().clickable(onClick = onEdit).padding(start = 12.dp, end = 8.dp)) {
@@ -320,7 +321,7 @@ private fun StoreDescription(
 		)
 		if (kind != null) {
 			Text(
-				text = "${item.catalog.size} • $kind",
+				text = "${item.catalog.count { !it.isNovelExtension }} • $kind",
 				style = MaterialTheme.typography.bodySmall,
 				color = MaterialTheme.colorScheme.onSurfaceVariant,
 				maxLines = 1,

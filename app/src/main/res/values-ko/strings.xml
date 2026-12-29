@@ -807,7 +807,6 @@
     <string name="onboarding_restore_dropsauce">Kotatsu 백업 복원</string>
     <string name="onboarding_restore_tachiyomi">Tachiyomi 즐겨찾기 복원</string>
     <string name="onboarding_visit_website">웹사이트 방문</string>
-    <string name="onboarding_discord">Discord 참여</string>
     <string name="onboarding_default_destination">기본 앱 저장소 사용 중</string>
     <string name="onboarding_full_black_oled">OLED용 완전 블랙</string>
     <string name="backup_date_">백업 날짜: %s</string>

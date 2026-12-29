@@ -43,6 +43,11 @@ class AppUpdateRepository @Inject constructor(
 	fun observeAvailableUpdate() = availableUpdate.asStateFlow()
 
 	suspend fun getAvailableVersions(): List<AppVersion> {
+		// SauceReader fork: updates come only from saucetrack/SauceReader releases
+		// (R.string.github_updates_repo); upstream DropSauce releases are never offered.
+		if (!isUpdateSupported()) {
+			return emptyList()
+		}
 		val request = Request.Builder()
 			.get()
 			.url(releasesUrl)
@@ -83,7 +88,8 @@ class AppUpdateRepository @Inject constructor(
 		}.getOrNull()
 	}
 
-	// The F-Droid version is updated by F-Droid only (F-Droid policy).
+	// F-Droid version is updated by F-Droid only (F-Droid policy); GitHub builds self-update
+	// from saucetrack/SauceReader releases.
 	fun isUpdateSupported(): Boolean = BuildConfig.FLAVOR != "fdroid"
 
 	private inline fun JSONArray.find(predicate: (JSONObject) -> Boolean): JSONObject? {

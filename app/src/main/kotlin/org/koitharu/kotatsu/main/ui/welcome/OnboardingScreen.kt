@@ -96,9 +96,7 @@ data class OnboardingActions(
     val onSignInGoogle: (() -> Unit)?, // null: no Google Drive sync (F-Droid version)
     val onRestoreDropSauce: () -> Unit,
     val onRestoreTachiyomi: () -> Unit,
-    val onOpenGithub: () -> Unit,
-    val onOpenDiscord: () -> Unit,
-    val onVisitWebsite: () -> Unit,
+    val onCreateSauceTrackerAccount: () -> Unit,
     val onFinish: () -> Unit,
 )
 
@@ -579,9 +577,7 @@ private fun FinishSlide(actions: OnboardingActions) {
         )
         ActionCard(
             items = listOf(
-                ActionItem(R.drawable.ic_github, R.string.source_code, true, actions.onOpenGithub),
-                ActionItem(R.drawable.ic_discord, R.string.onboarding_discord, true, actions.onOpenDiscord),
-                ActionItem(R.drawable.ic_web, R.string.onboarding_visit_website, true, actions.onVisitWebsite),
+                ActionItem(R.drawable.ic_web, R.string.onboarding_saucetracker_signup, true, actions.onCreateSauceTrackerAccount),
             ),
         )
     }

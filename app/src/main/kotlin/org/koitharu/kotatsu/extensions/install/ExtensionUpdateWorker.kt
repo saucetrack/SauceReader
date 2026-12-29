@@ -91,6 +91,8 @@ class ExtensionUpdateWorker @AssistedInject constructor(
 	 * @return true if an update failed transiently and the run is worth retrying.
 	 */
 	private suspend fun updateNovelPlugins(refreshStores: suspend () -> Unit): Boolean {
+		return false // comics-only: novel plugins are never installed or updated
+		@Suppress("UNREACHABLE_CODE")
 		lnPluginManager.initialize()
 		val plugins = lnPluginManager.getAll()
 		if (plugins.isEmpty()) return false

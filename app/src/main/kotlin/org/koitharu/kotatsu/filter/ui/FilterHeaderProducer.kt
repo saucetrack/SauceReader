@@ -13,6 +13,7 @@ import org.koitharu.kotatsu.parsers.model.MangaListFilter
 import org.koitharu.kotatsu.parsers.model.MangaListFilterCapabilities
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.model.MangaTag
+import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.parsers.util.toTitleCase
 import org.koitharu.kotatsu.search.domain.MangaSearchRepository
 import javax.inject.Inject
@@ -27,14 +28,19 @@ class FilterHeaderProducer @Inject constructor(
             filterCoordinator.savedFilters,
             filterCoordinator.tags,
             filterCoordinator.observe(),
-        ) { saved, tags, snapshot ->
+            filterCoordinator.sortOrder,
+            filterCoordinator.sourceListingOptions,
+        ) { saved, tags, snapshot, sortOrders, listingOptions ->
             val chipList = createChipsList(
                 source = filterCoordinator.mangaSource,
                 capabilities = filterCoordinator.capabilities,
                 savedFilters = saved,
                 tagsProperty = tags,
                 snapshot = snapshot.listFilter,
+                sortOrder = snapshot.sortOrder,
+                availableSortOrders = sortOrders.availableItems,
                 isDynamic = filterCoordinator.isDynamicFilter,
+                listingOptions = listingOptions,
                 limit = 12,
             )
             FilterHeaderModel(
@@ -51,7 +57,10 @@ class FilterHeaderProducer @Inject constructor(
         savedFilters: FilterProperty<PersistableFilter>,
         tagsProperty: FilterProperty<MangaTag>,
         snapshot: MangaListFilter,
+        sortOrder: SortOrder,
+        availableSortOrders: List<SortOrder>,
         isDynamic: Boolean,
+        listingOptions: List<MihonFilterMapper.ListingSortOption>,
         limit: Int,
     ): List<ChipsView.ChipModel> {
         val result = ArrayDeque<ChipsView.ChipModel>(savedFilters.availableItems.size + limit + 3)
@@ -184,6 +193,8 @@ class FilterHeaderProducer @Inject constructor(
                 ),
             )
         }
+        val listingChips = browseListingChips(isDynamic, availableSortOrders, sortOrder, snapshot, listingOptions)
+        listingChips.asReversed().forEach { result.addFirst(it) }
         return result
     }
 
@@ -193,3 +204,82 @@ class FilterHeaderProducer @Inject constructor(
         isDropdown = true,
     )
 }
+
+
+/**
+ * Komikku-style in-source browse chips: Popular | Latest | Filter | New.
+ * For Mihon (dynamic) sources Popular/Latest are ALWAYS shown: every Mihon extension serves
+ * getPopularManga, and Latest maps to getLatestUpdates (sources without it fall back to
+ * Popular in the repository, so the chip never dead-ends). Gating on availableSortOrders hid
+ * them whenever the lazy repository had not resolved yet or the source did not advertise
+ * UPDATED. New only where a non-Mihon source really supports a newest/added listing.
+ */
+internal fun browseListingChips(
+    isDynamic: Boolean,
+    availableSortOrders: List<SortOrder>,
+    sortOrder: SortOrder,
+    snapshot: MangaListFilter,
+    listingOptions: List<MihonFilterMapper.ListingSortOption> = emptyList(),
+): List<ChipsView.ChipModel> {
+    val hasSourceSort = snapshot.tags.any { it.key.startsWith(MihonFilterMapper.SORT_KEY_PREFIX) }
+    val isListingActive = !hasSourceSort && snapshot.isEmpty()
+    val listingChips = ArrayList<ChipsView.ChipModel>(4)
+    if (isDynamic || SortOrder.POPULARITY in availableSortOrders) {
+        listingChips += ChipsView.ChipModel(
+            titleResId = R.string.popular,
+            isChecked = isListingActive && sortOrder == SortOrder.POPULARITY,
+            isCheckedIconVisible = false,
+            data = SortOrder.POPULARITY,
+        )
+    }
+    if (isDynamic || SortOrder.UPDATED in availableSortOrders) {
+        listingChips += ChipsView.ChipModel(
+            titleResId = R.string.latest,
+            isChecked = isListingActive && sortOrder == SortOrder.UPDATED,
+            isCheckedIconVisible = false,
+            data = SortOrder.UPDATED,
+        )
+    }
+    // Daily / Popular Today only where the source really offers that listing:
+    // Mihon via its own sort control, parser sources via POPULARITY_TODAY.
+    for (option in listingOptions) {
+        listingChips += ChipsView.ChipModel(
+            titleResId = if (option.isDaily) R.string.daily else R.string.popular_today,
+            isChecked = snapshot.tags.any { it.key == option.tagKey },
+            isCheckedIconVisible = false,
+            data = SourceSortChip(option.index),
+        )
+    }
+    if (!isDynamic && SortOrder.POPULARITY_TODAY in availableSortOrders) {
+        listingChips += ChipsView.ChipModel(
+            titleResId = R.string.popular_today,
+            isChecked = isListingActive && sortOrder == SortOrder.POPULARITY_TODAY,
+            isCheckedIconVisible = false,
+            data = SortOrder.POPULARITY_TODAY,
+        )
+    }
+    listingChips += ChipsView.ChipModel(
+        titleResId = R.string.filter,
+        isChecked = snapshot.hasNonSearchOptions(),
+        isCheckedIconVisible = false,
+        data = BrowseFilterChip,
+    )
+    if (!isDynamic) {
+        val newOrder = listOf(SortOrder.NEWEST, SortOrder.ADDED).firstOrNull { it in availableSortOrders }
+        if (newOrder != null) {
+            listingChips += ChipsView.ChipModel(
+                titleResId = R.string.new_stories,
+                isChecked = isListingActive && sortOrder == newOrder,
+                isCheckedIconVisible = false,
+                data = newOrder,
+            )
+        }
+    }
+    return listingChips
+}
+
+/** Chip data marker for the in-source browse Filter chip (opens the source filter sheet). */
+object BrowseFilterChip
+
+/** Chip data for a Mihon source-sort listing chip (Daily / Popular Today). */
+data class SourceSortChip(val index: Int)

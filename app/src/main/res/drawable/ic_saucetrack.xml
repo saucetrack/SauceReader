@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ZE's book+sauce-splash icon, inset into the adaptive-icon safe zone so the
+     book, splash and star are not clipped by circle/squircle masks. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/sauce_icon"
+    android:inset="17%" />

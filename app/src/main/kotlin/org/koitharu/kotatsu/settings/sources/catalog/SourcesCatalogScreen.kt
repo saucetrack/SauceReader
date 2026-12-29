@@ -205,11 +205,6 @@ private fun CatalogFilters(viewModel: SourcesCatalogViewModel, imageLoader: Imag
 				isCheckedIconVisible = false,
 				data = R.drawable.ic_nsfw,
 			))
-			add(
-				ListFilterOption.ContentKind(filter.contentKind)
-					.toChipModel(installed && filter.contentKind != null)
-					.copy(isCheckedIconVisible = false, isEnabled = installed),
-			)
 		}
 	}
 	ExpressiveQuickFilterRow(

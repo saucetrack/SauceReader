@@ -85,7 +85,7 @@ class MangaLinkResolver @Inject constructor(
 
 	private fun findSources(link: String, pkgName: String?): List<MangaSource> {
 		val host = link.toUri().siteHost()
-		val extensions = extensionManager.getMihonMangaSources()
+		val extensions = extensionManager.getMihonMangaSources().filterNot { it.isNovel } // comics-only
 			.filter { if (pkgName != null) it.pkgName == pkgName else host != null && it.host() == host }
 			.mapNotNull { sourcesRepository.resolveActiveSource(it).source as? MihonMangaSource }
 			.distinct()

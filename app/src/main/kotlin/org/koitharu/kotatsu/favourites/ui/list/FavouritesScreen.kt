@@ -82,8 +82,8 @@ import org.koitharu.kotatsu.list.domain.ListFilterOption
 import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.list.ui.compose.CoverStack
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveEmptyState
-import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveQuickFilterRow
+import org.koitharu.kotatsu.list.ui.compose.ExpressiveErrorState
 import org.koitharu.kotatsu.list.ui.compose.ExpressiveTipCard
 import org.koitharu.kotatsu.list.ui.compose.ItemFadeInSpec
 import org.koitharu.kotatsu.list.ui.compose.ItemFadeOutSpec
@@ -151,6 +151,9 @@ fun FavouritesPageContent(
 	hostWidthPx: Int = 0,
 	hostHeightPx: Int = 0,
 	chipHeightPx: Int = rememberFilterChipHeightPx(),
+	// SauceReader: Favorites hides its quick-filter row (ZE direction); source browse
+	// (MangaListFragment) keeps it — that row carries Popular/Latest/Filter chips.
+	showQuickFilter: Boolean = true,
 ) {
 	val context = LocalContext.current
 	val listMode = remember(state.pinnedItems, state.items, settingsListMode) {
@@ -173,7 +176,7 @@ fun FavouritesPageContent(
 	)
 
 	// Build a lightweight index map for fast-scroll section bubbles and pagination count.
-	val prefixSlotCount = listOfNotNull(state.tip, state.quickFilter).size
+	val prefixSlotCount = listOfNotNull(state.tip, state.quickFilter.takeIf { showQuickFilter }).size
 	val loaded = remember(state.pinnedItems, state.items) { state.allMangaModels().associateBy { it.id } }
 	val hasPinned = state.pins.isNotEmpty()
 	val hasRegular = state.regular.isNotEmpty()
@@ -290,24 +293,26 @@ fun FavouritesPageContent(
 				}
 			}
 
-			state.quickFilter?.let { filter ->
-				item(key = "quick_filter", span = { GridItemSpan(maxLineSpan) }, contentType = "quick_filter") {
-					ExpressiveQuickFilterRow(
-						chips = filter.items,
-						imageLoader = imageLoader,
-						onFilterOptionClick = actions::onFilterOptionClick,
-						onExtensionFilterClick = actions::onExtensionFilterClick,
-						onCategoryFilterClick = actions::onCategoryFilterClick,
-						onOtherChipClick = { chip, _ -> actions.onOtherChipClick(chip) },
-						onOtherChipLongClick = actions::onOtherChipLongClick,
-						startPadding = grid.chipStartPad,
-						endPadding = grid.chipEndPad,
-						topPadding = grid.chipTopPad,
-						bottomPadding = grid.chipBottomPad,
-						chipHeightPx = chipHeightPx,
-						modifier = grid.bleedToEdges
-							.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
-					)
+			if (showQuickFilter) {
+				state.quickFilter?.let { filter ->
+					item(key = "quick_filter", span = { GridItemSpan(maxLineSpan) }, contentType = "quick_filter") {
+						ExpressiveQuickFilterRow(
+							chips = filter.items,
+							imageLoader = imageLoader,
+							onFilterOptionClick = actions::onFilterOptionClick,
+							onExtensionFilterClick = actions::onExtensionFilterClick,
+							onCategoryFilterClick = actions::onCategoryFilterClick,
+							onOtherChipClick = { chip, _ -> actions.onOtherChipClick(chip) },
+							onOtherChipLongClick = actions::onOtherChipLongClick,
+							startPadding = grid.chipStartPad,
+							endPadding = grid.chipEndPad,
+							topPadding = grid.chipTopPad,
+							bottomPadding = grid.chipBottomPad,
+							chipHeightPx = chipHeightPx,
+							modifier = grid.bleedToEdges
+								.animateItem(ItemFadeInSpec, ItemPlacementSpec, ItemFadeOutSpec),
+						)
+					}
 				}
 			}
 

@@ -163,5 +163,5 @@ internal fun ListFilterOption.ContentKind.toSqlCondition(): String? {
 		}
 		append(')')
 	}
-	return if (kind == ListFilterOption.ContentKind.Kind.NOVEL) isNovel else "NOT $isNovel"
+	return "NOT $isNovel" // comics-only: a stored novel filter from a backup must not hide comics
 }

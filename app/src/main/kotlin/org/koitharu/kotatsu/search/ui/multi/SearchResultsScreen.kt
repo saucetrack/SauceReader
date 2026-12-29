@@ -278,21 +278,14 @@ fun SearchResultsScreen(
 			}
 		}
 
-		// 2. Scope switcher (Manga / Novels connected button group) + live "Searching n/n" / result count pill.
+		// 2. Live "Searching n/n" / result count pill. Comics-only: no Manga/Novels scope switcher.
 		Row(
 			modifier = Modifier
 				.fillMaxWidth()
 				.padding(start = 14.dp, end = 14.dp, top = 2.dp, bottom = 8.dp),
 			verticalAlignment = Alignment.CenterVertically,
-			horizontalArrangement = Arrangement.SpaceBetween,
+			horizontalArrangement = Arrangement.End,
 		) {
-			SearchScopeButtonGroup(
-				isNovelScope = isNovelScope,
-				enabled = !isSelecting,
-				onScopeSelected = actions::onNovelScopeChanged,
-				modifier = Modifier.weight(1f, fill = false),
-			)
-			Spacer(Modifier.width(8.dp))
 			SearchStatusPill(state = activeState)
 		}
 

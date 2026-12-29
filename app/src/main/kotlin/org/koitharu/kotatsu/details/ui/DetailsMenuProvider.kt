@@ -63,9 +63,9 @@ class DetailsMenuProvider(
 		menu.findItem(R.id.action_scrobbling).isVisible = viewModel.isScrobblingAvailable
 		menu.findItem(R.id.action_online).isVisible = viewModel.remoteManga.value != null
 		menu.findItem(R.id.action_stats).isVisible = viewModel.isStatsAvailable.value
-		// Novels and local books only — there is nothing to put in an epub for an image manga.
-		menu.findItem(R.id.action_export_epub).isVisible = manga?.isEpub == true
-		menu.findItem(R.id.action_convert_epub).isVisible = PdfPages.isTextSupported && viewModel.getLocalPdfManga() != null
+		// Comics-only: no EPUB export and no PDF-to-EPUB conversion.
+		menu.findItem(R.id.action_export_epub).isVisible = false
+		menu.findItem(R.id.action_convert_epub).isVisible = false
 	}
 
 	override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

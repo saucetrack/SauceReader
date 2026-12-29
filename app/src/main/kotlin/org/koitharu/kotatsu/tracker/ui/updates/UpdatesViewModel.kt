@@ -62,7 +62,7 @@ class UpdatesViewModel @Inject constructor(
 				if (kind == null) {
 					list
 				} else {
-					val wantNovel = kind == ListFilterOption.ContentKind.Kind.NOVEL
+					val wantNovel = false // comics-only
 					list.filter { it.manga.source.isNovelSource == wantNovel }
 				}
 			}

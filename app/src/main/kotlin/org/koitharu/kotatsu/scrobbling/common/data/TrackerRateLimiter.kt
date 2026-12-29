@@ -81,11 +81,6 @@ internal class TrackerRateLimiter(
 
 	private val bulkDepth = AtomicInteger(0)
 	private val defaultBucket = BucketState(defaultConfigFor(service))
-	private val mangaBakaSearchBucket = if (service == ScrobblerService.MANGABAKA) {
-		BucketState(MANGABAKA_SEARCH_CONFIG)
-	} else {
-		null
-	}
 
 	val isBulkActive: Boolean
 		get() = bulkDepth.get() > 0
@@ -283,13 +278,7 @@ internal class TrackerRateLimiter(
 		}
 	}
 
-	private fun bucketFor(url: HttpUrl): BucketState {
-		val searchBucket = mangaBakaSearchBucket
-		if (searchBucket != null && url.encodedPath.endsWith("/series/search")) {
-			return searchBucket
-		}
-		return defaultBucket
-	}
+	private fun bucketFor(url: HttpUrl): BucketState = defaultBucket
 
 	private class BucketState(val config: RateBucketConfig) {
 		val lock = ReentrantLock(true)
@@ -341,51 +330,26 @@ internal class TrackerRateLimiter(
 		private const val EPOCH_SECONDS_THRESHOLD = 1_000_000_000.0
 		private const val EPOCH_MILLIS_THRESHOLD = 1_000_000_000_000.0
 
-		// Official MangaBaka docs: Search (/series/search) is 30/min (burst 5)
-		private val MANGABAKA_SEARCH_CONFIG = RateBucketConfig(
-			permits = 24,
-			periodMs = MINUTE_MS,
-			minIntervalMs = 2_500L,
-		)
 
 		internal fun defaultConfigFor(service: ScrobblerService): RateBucketConfig = when (service) {
-			// Degraded cap is 30/min + burst limiter (normal 90/min); 24/min leaves 6/min headroom
-			ScrobblerService.ANILIST -> RateBucketConfig(
-				permits = 24,
-				periodMs = MINUTE_MS,
-				minIntervalMs = 2_500L,
-				limitHeaderUsesBucketPeriod = true,
-			)
-			// Official MangaBaka docs: Default (/my/*, /series/{id}) is 180/min (burst 5); stay at 50%
-			ScrobblerService.MANGABAKA -> RateBucketConfig(
-				permits = 90,
-				periodMs = MINUTE_MS,
-				minIntervalMs = 670L,
-			)
-			// Official Shikimori docs: 5 req/s and 90 req/min; 70/min (~1.16/s) leaves 20/min headroom
-			ScrobblerService.SHIKIMORI -> RateBucketConfig(
-				permits = 70,
-				periodMs = MINUTE_MS,
-				minIntervalMs = 860L,
-			)
-			// 60-120/min behind Cloudflare anti-DoS; 45/min avoids bursts and adapts via X-RateLimit-*
-			ScrobblerService.COMICK -> RateBucketConfig(
-				permits = 45,
-				periodMs = MINUTE_MS,
-				minIntervalMs = 1_350L,
-				limitHeaderUsesBucketPeriod = true,
-			)
 			// Undocumented strict burst and rolling limits; spaced 40/min avoids temporary bans
 			ScrobblerService.MAL -> RateBucketConfig(
 				permits = 40,
 				periodMs = MINUTE_MS,
 				minIntervalMs = 1_500L,
 			)
-			// Undocumented limits behind CDN; spaced 45/min keeps well clear of throttling
-			ScrobblerService.KITSU -> RateBucketConfig(
-				permits = 45,
+			// SauceTrack progress endpoint allows 120/10min per IP; stay well under it
+			ScrobblerService.SAUCETRACK -> RateBucketConfig(
+				permits = 30,
 				periodMs = MINUTE_MS,
-				minIntervalMs = 1_350L,
+				minIntervalMs = 2_000L,
+			)
+			// MangaUpdates asks for spaced requests and list writes have a five-second delay;
+			// 20/min keeps well clear of both
+			ScrobblerService.MANGAUPDATES -> RateBucketConfig(
+				permits = 20,
+				periodMs = MINUTE_MS,
+				minIntervalMs = 3_000L,
 			)
 		}
 

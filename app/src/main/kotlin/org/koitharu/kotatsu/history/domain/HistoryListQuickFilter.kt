@@ -20,7 +20,7 @@ class HistoryListQuickFilter @Inject constructor(
 
 	override suspend fun getAdditionalChips(
 		selectedOptions: Set<ListFilterOption>,
-	): List<ChipsView.ChipModel> = listOf(contentKindChip(selectedOptions))
+	): List<ChipsView.ChipModel> = emptyList() // comics-only: no manga/novel type chip
 
 	override suspend fun getAvailableFilterOptions(): List<ListFilterOption> = buildList {
 		add(ListFilterOption.Downloaded)

@@ -8,8 +8,11 @@ import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,6 +36,7 @@ import org.koitharu.kotatsu.backup.local.domain.BackupUtils
 import org.koitharu.kotatsu.backup.local.ui.backup.BackupService
 import org.koitharu.kotatsu.backup.local.ui.periodical.PeriodicalBackupSettingsFragment
 import org.koitharu.kotatsu.backup.local.ui.restore.RestoreDialogFragment
+import org.koitharu.kotatsu.core.os.OpenDocumentDownloadsContract
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.checkNotificationPermission
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
@@ -63,7 +67,7 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 	lateinit var mihonExporter: MihonBackupExporter
 
 	private val restoreMihonBackupLauncher = registerForActivityResult(
-		ActivityResultContracts.OpenDocument(),
+		OpenDocumentDownloadsContract(),
 	) { uri ->
 		if (uri != null) {
 			runMihonRestoreJob(uri, options = Options())
@@ -87,7 +91,7 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 	}
 
 	private val restoreLocalBackupLauncher = registerForActivityResult(
-		ActivityResultContracts.OpenDocument(),
+		OpenDocumentDownloadsContract(),
 	) { uri ->
 		if (uri != null) {
 			RestoreDialogFragment.show(parentFragmentManager, uri)
@@ -126,7 +130,7 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 					},
 					onRestoreLocal = {
 						restoreLocalBackupLauncher.launch(
-							arrayOf(BackupUtils.MIME_TYPE, "application/*", "*/*"),
+							arrayOf("*/*"),
 						)
 					},
 					onOpenPeriodic = {
@@ -137,7 +141,7 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 						)
 					},
 					onRestoreFromTachiyomi = {
-						restoreMihonBackupLauncher.launch(arrayOf("application/*", "*/*"))
+						restoreMihonBackupLauncher.launch(arrayOf("*/*"))
 					},
 					migrationSubtitle = migrationSubtitle,
 					onMigrateFromKotatsu = ::confirmAndStartKotatsuMigration,
@@ -202,7 +206,14 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 				restoreReport = backupManager.restoreBackup(uri, options)
 			}
 			val message = result.fold(
-				onSuccess = { getString(R.string.data_restored_success) },
+				onSuccess = {
+					val skipped = restoreReport?.skippedMangaCount ?: 0
+					if (skipped > 0) {
+						getString(R.string.restore_report_skipped, skipped)
+					} else {
+						getString(R.string.data_restored_success)
+					}
+				},
 				onFailure = { it.getDisplayMessage(resources) },
 			)
 			Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
@@ -230,6 +241,10 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 
 		val details = buildString {
 			append(getString(R.string.restore_report_restored_simple, report.restoredMangaCount))
+			if (report.skippedMangaCount > 0) {
+				append('\n')
+				append(getString(R.string.restore_report_skipped, report.skippedMangaCount))
+			}
 			if (report.missingSources.isNotEmpty()) {
 				append('\n')
 				append(report.missingSources.joinToString())
@@ -332,6 +347,14 @@ private fun BackupScreen(
 					)
 				}
 			}
+		}
+		item {
+			Text(
+				text = stringResource(R.string.backup_picker_help),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+			)
 		}
 		item { Spacer(Modifier.height(24.dp).fillMaxWidth()) }
 	}
