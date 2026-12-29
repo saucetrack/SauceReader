@@ -39,6 +39,8 @@ import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
 import org.koitharu.kotatsu.history.data.HistoryRepository
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackItem
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackStore
 import org.koitharu.kotatsu.scrobbling.common.ui.selector.model.ScrobblerHint
 import org.koitharu.kotatsu.scrobbling.saucetrack.data.AmbiguousMatchException
 import org.koitharu.kotatsu.scrobbling.saucetrack.domain.SauceTrackScrobbler
@@ -52,12 +54,16 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	private val bulkStore: BulkTrackStore,
 	private val bulkPicker: BulkTrackPicker,
 	private val historyRepository: HistoryRepository,
+	private val autoTrackStore: AutoTrackStore,
 ) : BaseViewModel() {
 
 	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
 
 	/** Opened from Link your library: one tracker, its saved results, and the pick goes back to that list. */
 	val isBulkPick = savedStateHandle.get<Boolean>(AppRouter.KEY_BULK_PICK) == true
+
+	/** Opened from Needs your pick: all tracker tabs, saved candidates, clear-on-link. */
+	val isNeedsPick = savedStateHandle.get<Boolean>(AppRouter.KEY_NEEDS_PICK) == true
 	private val bulkService = savedStateHandle.get<Int>(AppRouter.KEY_ID)
 
 	val availableScrobblers = scrobblers.filter {
@@ -259,6 +265,14 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	}
 
 	private suspend fun linkStaged() {
+		if (isNeedsPick) {
+			// Already linked (staged pick equals the existing link): no longer needs a pick.
+			clearNeedsPick(
+				stagedSelections.entries
+					.filter { (serviceId, stagedId) -> linkedTargetIds[serviceId] == stagedId }
+					.map { it.key },
+			)
+		}
 		val staged = stagedSelections.entries
 			.filter { (serviceId, stagedId) -> linkedTargetIds[serviceId] != stagedId }
 			.mapNotNull { (serviceId, stagedId) ->
@@ -289,6 +303,14 @@ class ScrobblingSelectorViewModel @Inject constructor(
 							name to false
 						},
 					)
+			}
+			if (isNeedsPick) {
+				// Only trackers that actually linked clear; failures stay in Needs your pick.
+				clearNeedsPick(
+					staged.zip(results)
+						.filter { (_, result) -> result.second }
+						.map { (pair, _) -> pair.first.scrobblerService.id },
+				)
 			}
 			// "nameResId:1|nameResId:0" — the sheet resolves names and wording.
 			onSummary.call(results.joinToString("|") { (nameRes, ok) -> "$nameRes:${if (ok) 1 else 0}" })
@@ -327,6 +349,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		scrobblerMangaList.value = emptyList()
 		initJob = launchJob(Dispatchers.Default) {
 			if (showSavedResults()) return@launchJob
+			if (showNeedsPickCandidates()) return@launchJob
 			try {
 				val serviceId = currentScrobbler.scrobblerService.id
 				val info = currentScrobbler.getScrobblingInfoOrNull(manga.id)
@@ -379,6 +402,67 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			selectedItemId.value = saved.candidates.first().id
 		}
 		return true
+	}
+
+	/**
+	 * Needs your pick already searched this comic: its saved candidates show on their tracker
+	 * tab at once. A lone candidate is pre-staged (still only saved on Done); several rivals
+	 * are shown unselected, because choosing between them is exactly the user's pick.
+	 * Scrolling/searching still loads fresh tracker results.
+	 */
+	private suspend fun showNeedsPickCandidates(): Boolean {
+		if (!isNeedsPick || selectedTypeIndex.value != initialTypeIndex) return false
+		autoTrackStore.load()
+		val serviceId = currentScrobbler.scrobblerService.id
+		val item = autoTrackStore.state.value.needsPick
+			.find { it.mangaId == manga.id && it.service == serviceId }
+			?: return false
+		// Pre-stage a lone, non-duplicate candidate for every missing tracker, not just this tab.
+		for (missing in autoTrackStore.state.value.needsPick.filter { it.mangaId == manga.id }) {
+			val lone = missing.candidates.singleOrNull()
+			if (lone != null && missing.reason != AutoTrackItem.Reason.DUPLICATE &&
+				missing.service !in stagedSelections
+			) {
+				stagedSelections[missing.service] = lone.id
+			}
+		}
+		if (item.candidates.isEmpty()) return false
+		val info = currentScrobbler.getScrobblingInfoOrNull(manga.id)
+		if (info != null) {
+			linkedTargetIds[serviceId] = info.targetId
+		}
+		selectedItemId.value = stagedSelections[serviceId] ?: info?.targetId ?: NO_ID
+		val cleanTitle = manga.title.withoutBracketNotes()
+		scrobblerMangaList.value = item.candidates.map {
+			ScrobblerManga(
+				id = it.id,
+				name = it.name,
+				altName = null,
+				cover = it.cover,
+				url = it.url,
+				isBestMatch = it.isBestMatch || isTitleMatch(cleanTitle, listOf(it.name)),
+				kind = it.kind,
+				year = it.year,
+				chapters = it.chapters,
+				author = it.author,
+				confidence = it.confidence,
+				coverFallback = it.coverFallback,
+			)
+		}
+		hasNextPage.value = true
+		return true
+	}
+
+	private suspend fun clearNeedsPick(serviceIds: Collection<Int>) {
+		if (serviceIds.isEmpty()) return
+		autoTrackStore.load()
+		autoTrackStore.update { state ->
+			state.copy(
+				needsPick = state.needsPick.filterNot {
+					it.mangaId == manga.id && it.service in serviceIds
+				},
+			)
+		}
 	}
 
 	private fun emptyResultsHint() = ScrobblerHint(

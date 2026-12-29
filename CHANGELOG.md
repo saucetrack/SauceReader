@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Fixed the SauceTracker icon in auto-track settings showing as a grey square, and made Needs your pick group entries by tracker with a clear tracker badge and "Track on …" heading on every row.
+- Fixed the SauceTracker icon in auto-track settings showing as a grey square. Needs your pick now shows one row per comic with highlighted icons for the trackers still missing it; tapping opens the multi-tracker sheet with saved candidates, and linked trackers clear from the row on Done.
 
 ## 0.1.8 (2026-12-29)
 

@@ -602,14 +602,24 @@ class AppRouter private constructor(
         }.showDistinct()
     }
 
-    /** @param isBulkPick opens on Link your library's saved results and hands the pick back to it. */
-    fun showScrobblingSelectorSheet(manga: Manga, scrobblerService: ScrobblerService?, isBulkPick: Boolean = false) {
-        ScrobblingSelectorSheet().withArgs(3) {
+    /**
+     * @param isBulkPick opens on Link your library's saved results and hands the pick back to it.
+     * @param isNeedsPick opens the normal multi-tracker sheet from Needs your pick: saved
+     * candidates show on their tracker tabs and linked trackers clear from that list on Done.
+     */
+    fun showScrobblingSelectorSheet(
+        manga: Manga,
+        scrobblerService: ScrobblerService?,
+        isBulkPick: Boolean = false,
+        isNeedsPick: Boolean = false,
+    ) {
+        ScrobblingSelectorSheet().withArgs(4) {
             putParcelable(KEY_MANGA, ParcelableManga(manga))
             if (scrobblerService != null) {
                 putInt(KEY_ID, scrobblerService.id)
             }
             putBoolean(KEY_BULK_PICK, isBulkPick)
+            putBoolean(KEY_NEEDS_PICK, isNeedsPick)
         }.show()
     }
 
@@ -922,6 +932,7 @@ class AppRouter private constructor(
         const val ACTION_TRACKER = "${BuildConfig.APPLICATION_ID}.action.MANAGE_TRACKER"
         const val ACTION_BULK_TRACK = "${BuildConfig.APPLICATION_ID}.action.BULK_TRACK"
         const val KEY_BULK_PICK = "bulk_pick"
+        const val KEY_NEEDS_PICK = "needs_pick"
         const val ACTION_SYNC = "${BuildConfig.APPLICATION_ID}.action.MANAGE_SYNC"
 
         private const val TYPE_CBZ = "application/x-cbz"

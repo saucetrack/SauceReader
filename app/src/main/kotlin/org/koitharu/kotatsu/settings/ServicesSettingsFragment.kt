@@ -100,7 +100,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 				ServicesScreen(
 					scrobblerSummaries = summaries,
 					connectedServices = connected,
-					needsPickCount = autoTrackState.needsPick.size,
+					needsPickCount = autoTrackState.needsPick.distinctBy { it.mangaId }.size,
 					onQueueExisting = ::queueExistingFavourites,
 					onOpenNeedsPick = {
 						(activity as? SettingsActivity)?.openFragment(
