@@ -1,0 +1,2 @@
+- Chapter upload dates: wrong-unit (seconds/micros/nanos) and future placeholder dates from multi-scanlator sources are normalized or hidden instead of showing a wrong date.
+- Smart search chapter counts no longer sum every scanlator version: counts are unique chapters in the best scanlator stream, so ranking and display reflect the real chapter count.
