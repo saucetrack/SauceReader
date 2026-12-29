@@ -4,13 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,8 +27,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -61,7 +53,6 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
-import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -70,7 +61,7 @@ import javax.inject.Inject
 
 /**
  * "Needs your pick": one row per comic auto-track could not confidently match, however many
- * trackers are missing it. The highlighted tracker chips say exactly where it is still
+ * trackers are missing it. The tracker names lined up say exactly where it is still
  * missing; tapping the row opens the normal multi-tracker sheet (tracker tabs + Done), with
  * any saved candidates shown on their tracker tab. Nothing here was guessed.
  */
@@ -168,7 +159,6 @@ private fun NeedsPickScreen(
 	}
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NeedsPickRow(
 	items: List<AutoTrackItem>,
@@ -205,16 +195,15 @@ private fun NeedsPickRow(
 					overflow = TextOverflow.Ellipsis,
 				)
 				Spacer(Modifier.height(7.dp))
-				// Only the trackers still missing this comic, lined up and highlighted.
-				FlowRow(
-					horizontalArrangement = Arrangement.spacedBy(6.dp),
-					verticalArrangement = Arrangement.spacedBy(6.dp),
-				) {
-					missingServices.forEach { service -> MissingTrackerChip(service) }
-					if (hasUnknownService) {
-						MissingTrackerChip(null)
-					}
-				}
+				// Only the trackers still missing this comic, names lined up: SauceTracker · MAL · …
+				Text(
+					text = buildList {
+						missingServices.forEach { add(stringResource(it.titleResId)) }
+						if (hasUnknownService) add(stringResource(R.string.unknown))
+					}.joinToString(" · "),
+					style = MaterialTheme.typography.labelLarge,
+					color = MaterialTheme.colorScheme.primary,
+				)
 				Spacer(Modifier.height(7.dp))
 				Text(
 					text = items.map { item ->
@@ -239,42 +228,6 @@ private fun NeedsPickRow(
 				)
 			}
 		}
-	}
-}
-
-@Composable
-private fun MissingTrackerChip(service: ScrobblerService?) {
-	Row(
-		modifier = Modifier
-			.clip(RoundedCornerShape(999.dp))
-			.background(MaterialTheme.colorScheme.primaryContainer)
-			.border(
-				width = 1.dp,
-				color = MaterialTheme.colorScheme.primary,
-				shape = RoundedCornerShape(999.dp),
-			)
-			.padding(horizontal = 9.dp, vertical = 5.dp),
-		verticalAlignment = Alignment.CenterVertically,
-	) {
-		Icon(
-			painter = rememberAnyDrawablePainter(service?.iconResId ?: R.drawable.ic_sync),
-			contentDescription = null,
-			// Full-colour bitmap logos (SauceTracker) must never be tinted into a silhouette.
-			tint = if (service?.isBitmapIcon == true) {
-				Color.Unspecified
-			} else {
-				MaterialTheme.colorScheme.onPrimaryContainer
-			},
-			modifier = Modifier.size(18.dp),
-		)
-		Spacer(Modifier.width(6.dp))
-		Text(
-			text = service?.let { stringResource(it.titleResId) }
-				?: stringResource(R.string.unknown),
-			style = MaterialTheme.typography.labelLarge,
-			color = MaterialTheme.colorScheme.onPrimaryContainer,
-			maxLines = 1,
-		)
 	}
 }
 
