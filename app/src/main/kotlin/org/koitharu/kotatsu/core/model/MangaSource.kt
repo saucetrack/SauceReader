@@ -211,6 +211,9 @@ private fun MissingMangaSource.liveDisplayNameOrNull(): String? {
 
 private fun MissingMangaSource.resolveDisplayName(context: Context): String {
 	if (name.startsWith("MIHON_")) {
+		// Extension finished loading after this source object was created (e.g. process
+		// death restore): it is not missing at all, show its real name.
+		liveDisplayNameOrNull()?.let { return it }
 		val cachedName = cachedDisplayNameOrNull()
 		return if (cachedName != null) {
 			context.getString(R.string.missing_extension_source_pattern, cachedName)

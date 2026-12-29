@@ -20,7 +20,9 @@ import androidx.fragment.app.commitNow
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.appbar.CollapsingToolbarLayout
 import dagger.hilt.android.AndroidEntryPoint
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.flowOf
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
@@ -48,6 +50,7 @@ import org.koitharu.kotatsu.core.util.ext.start
 import org.koitharu.kotatsu.databinding.ActivityMangaListBinding
 import org.koitharu.kotatsu.explore.data.MangaSourcesRepository
 import org.koitharu.kotatsu.filter.ui.FilterCoordinator
+import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.mihon.MihonFilterMapper
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.list.ui.preview.PreviewFragment
@@ -80,6 +83,9 @@ class MangaListActivity :
 	@javax.inject.Inject
 	lateinit var sourcesRepository: MangaSourcesRepository
 
+	@javax.inject.Inject
+	lateinit var extensionManager: MihonExtensionManager
+
 	private lateinit var source: MangaSource
 
 	// The active language's native name, shown as the top bar's subheading.
@@ -107,11 +113,22 @@ class MangaListActivity :
 		}
 		configureSortButton()
 		applyTitle()
+		// After process death the title can resolve before extensions finish loading
+		// ("Missing extension (Unknown)"); re-resolve once they are in.
+		lifecycleScope.launch {
+			extensionManager.installedExtensions.collect {
+				if (source.getTitle(this@MangaListActivity) != title) {
+					applyTitle()
+				}
+			}
+		}
 		initList(source, filter, sortOrder)
 	}
 
 	override fun onResume() {
 		super.onResume()
+		// Returning after a while: extensions may have (re)loaded since the title was set.
+		if (::source.isInitialized) applyTitle()
 		// If the active language was changed in source settings, reload the list in place for the new
 		// variant so the user doesn't have to back out to Explore and reopen the extension.
 		val resolved = sourcesRepository.resolveActiveSource(source)
