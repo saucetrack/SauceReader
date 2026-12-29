@@ -77,7 +77,7 @@ class MangaDataRepository @Inject constructor(
 	}
 
 	suspend fun getReaderMode(mangaId: Long): ReaderMode? {
-		return db.getPreferencesDao().find(mangaId)?.let { ReaderMode.valueOf(it.mode) }
+		return db.getPreferencesDao().find(mangaId)?.let { runCatching { ReaderMode.valueOf(it.mode) }.getOrNull() }
 	}
 
 	suspend fun getColorFilter(mangaId: Long): ReaderColorFilter? {

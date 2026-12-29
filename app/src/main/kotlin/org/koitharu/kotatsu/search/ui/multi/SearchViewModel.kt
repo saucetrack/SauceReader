@@ -42,7 +42,11 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.search.domain.SearchKind
+import org.koitharu.kotatsu.core.parser.MangaRepository
 import org.koitharu.kotatsu.search.domain.SearchV2Helper
+import org.koitharu.kotatsu.search.domain.SmartSearch
+import org.koitharu.kotatsu.search.domain.SmartSearchCopy
+import org.koitharu.kotatsu.search.domain.SmartSearchGroup
 import javax.inject.Inject
 
 private const val MAX_PARALLELISM = 4
@@ -50,6 +54,8 @@ private const val SOURCE_SEARCH_TIMEOUT_MS = 15_000L
 
 data class SearchScopeState(
 	val exactSections: List<SearchResultsListModel> = emptyList(),
+	val localSections: List<SearchResultsListModel> = emptyList(),
+	val smartGroups: List<SmartSearchGroup> = emptyList(),
 	val fallbackSections: List<SearchResultsListModel> = emptyList(),
 	val failedSources: List<MangaSource> = emptyList(),
 	val isSearching: Boolean = false,
@@ -74,6 +80,7 @@ class SearchViewModel @Inject constructor(
 	private val historyRepository: HistoryRepository,
 	private val favouritesRepository: FavouritesRepository,
 	private val settings: AppSettings,
+	private val mangaRepositoryFactory: MangaRepository.Factory,
 ) : BaseViewModel() {
 
 	val query: String = savedStateHandle.get<String>(AppRouter.KEY_QUERY).orEmpty()
@@ -111,7 +118,7 @@ class SearchViewModel @Inject constructor(
 		_pinnedOnly,
 		_localOnly,
 	) { cache, pinned, local ->
-		cache.toUiState(pinnedOnly = pinned, localOnly = local)
+		cache.toUiState(pinnedOnly = pinned, localOnly = local, query = query)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, SearchScopeState())
 
 	val novelState: StateFlow<SearchScopeState> = combine(
@@ -119,7 +126,7 @@ class SearchViewModel @Inject constructor(
 		_pinnedOnly,
 		_localOnly,
 	) { cache, pinned, local ->
-		cache.toUiState(pinnedOnly = pinned, localOnly = local)
+		cache.toUiState(pinnedOnly = pinned, localOnly = local, query = query)
 	}.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Eagerly, SearchScopeState())
 
 	private var mangaParentJob: Job = SupervisorJob(viewModelScope.coroutineContext[Job])
@@ -305,6 +312,9 @@ class SearchViewModel @Inject constructor(
 							localDone.await()
 							if (isCurrentGeneration()) {
 								recordRemoteResult(cacheFlow, source, result)
+								if (result != null && result.error == null) {
+									fetchChapterCounts(cacheFlow, result, currentQuery) { isCurrentGeneration() }
+								}
 							}
 						} else if (isCurrentGeneration()) {
 							cacheFlow.update { it.copy(inflightRemoteSources = it.inflightRemoteSources - source.name) }
@@ -336,6 +346,43 @@ class SearchViewModel @Inject constructor(
 			}
 
 			remoteJobs.joinAll()
+		}
+	}
+
+	/**
+	 * Smart search: fetch chapter counts for exact-title matches so the most complete copy
+	 * can surface first. Bounded (exact matches only, small semaphore, timeout); failures
+	 * mark the source unhealthy so broken copies never rank first.
+	 */
+	private suspend fun fetchChapterCounts(
+		cacheFlow: MutableStateFlow<ScopeCache>,
+		section: SearchResultsListModel,
+		query: String,
+		isCurrent: () -> Boolean,
+	) {
+		val normalizedQuery = SmartSearch.normalizeTitle(query)
+		val candidates = section.list.filter { item ->
+			item.manga.chapters == null && (
+				SmartSearch.normalizeTitle(item.title) == normalizedQuery ||
+					item.manga.altTitles.any { SmartSearch.normalizeTitle(it) == normalizedQuery }
+				)
+		}.take(3)
+		for (item in candidates) {
+			if (!isCurrent()) return
+			if (item.id in cacheFlow.value.chapterCounts) continue
+			val count = runCatchingCancellable {
+				withTimeoutOrNull(10_000L) {
+					mangaRepositoryFactory.create(item.source).getDetails(item.manga).chapters?.size
+				}
+			}.getOrNull()
+			if (!isCurrent()) return
+			cacheFlow.update { current ->
+				if (count != null) {
+					current.copy(chapterCounts = current.chapterCounts + (item.id to count))
+				} else {
+					current.copy(unhealthySourceNames = current.unhealthySourceNames + section.source.name)
+				}
+			}
 		}
 	}
 
@@ -390,9 +437,11 @@ class SearchViewModel @Inject constructor(
 		val inflightRemoteSources: Set<String> = emptySet(),
 		val enabledSources: List<MangaSource> = emptyList(),
 		val pinnedSourceNames: Set<String> = emptySet(),
+		val chapterCounts: Map<Long, Int> = emptyMap(),
+		val unhealthySourceNames: Set<String> = emptySet(),
 	) {
 
-		fun toUiState(pinnedOnly: Boolean, localOnly: Boolean): SearchScopeState {
+		fun toUiState(pinnedOnly: Boolean, localOnly: Boolean, query: String): SearchScopeState {
 			if (!hasStarted) return SearchScopeState()
 
 			val allowedRemoteNames: Set<String>? = when {
@@ -431,8 +480,26 @@ class SearchViewModel @Inject constructor(
 			val anyRelevantInflight = relevantRemoteSources.any { it.name in inflightRemoteSources }
 			val visibleFailed = relevantRemoteSources.filter { it.name in failedRemoteSources }
 
+			val remoteExact = visibleExact.filter { it.titleResId == 0 && it.source != LocalMangaSource }
+			val smartGroups = SmartSearch.group(
+				copies = remoteExact.flatMap { section ->
+					section.list.map { item ->
+						SmartSearchCopy(
+							item = item,
+							chapterCount = chapterCounts[item.id] ?: item.manga.chapters?.size,
+							isUnhealthy = section.source.name in unhealthySourceNames ||
+								section.source.name in failedRemoteSources,
+							isPinnedSource = section.source.name in pinnedSourceNames,
+						)
+					}
+				},
+				query = query,
+			)
+
 			return SearchScopeState(
 				exactSections = visibleExact,
+				localSections = visibleExact.filter { it !in remoteExact },
+				smartGroups = smartGroups,
 				fallbackSections = visibleFallback,
 				failedSources = visibleFailed,
 				isSearching = localSearching || anyRelevantInflight,

@@ -45,7 +45,9 @@ object AppIconManager {
 	private var appliedAlias: String? = null
 
 	/** Themed icons per scheme, as light / dark / OLED. */
-	private val THEMED = mapOf(
+	internal val THEMED = mapOf(
+		// SauceReader: the SauceTracker scheme uses our own launcher icon in every look.
+		ColorScheme.SAUCETRACK to intArrayOf(R.mipmap.ic_launcher, R.mipmap.ic_launcher, R.mipmap.ic_launcher),
 		ColorScheme.DEFAULT to intArrayOf(R.mipmap.ic_launcher_default_light, R.mipmap.ic_launcher_default_dark, R.mipmap.ic_launcher_default_oled),
 		ColorScheme.EXPRESSIVE to intArrayOf(R.mipmap.ic_launcher_expressive_light, R.mipmap.ic_launcher_expressive_dark, R.mipmap.ic_launcher_expressive_oled),
 		ColorScheme.MIKU to intArrayOf(R.mipmap.ic_launcher_miku_light, R.mipmap.ic_launcher_miku_dark, R.mipmap.ic_launcher_miku_oled),
@@ -117,7 +119,7 @@ object AppIconManager {
 		return when (icon) {
 			AppIcon.DEFAULT -> intArrayOf(R.mipmap.ic_launcher_white, R.mipmap.ic_launcher, R.mipmap.ic_launcher_black)[mode]
 			AppIcon.MONO -> if (mode == LIGHT) R.mipmap.ic_launcher_mono_light else R.mipmap.ic_launcher_mono
-			AppIcon.THEMED -> THEMED.getValue(scheme)[mode]
+			AppIcon.THEMED -> (THEMED[scheme] ?: THEMED.getValue(ColorScheme.DEFAULT))[mode]
 			AppIcon.STATIC -> R.mipmap.ic_launcher
 		}
 	}
@@ -139,15 +141,21 @@ object AppIconManager {
 		else -> DARK
 	}
 
-	private fun aliasName(icon: AppIcon, scheme: ColorScheme, mode: Int) = when (icon) {
+	internal fun aliasName(icon: AppIcon, scheme: ColorScheme, mode: Int) = when (icon) {
 		AppIcon.DEFAULT -> arrayOf("DEFAULT_WHITE", "DEFAULT", "DEFAULT_BLACK")[mode]
 		AppIcon.MONO -> if (mode == LIGHT) "MONO_LIGHT" else "MONO"
-		AppIcon.THEMED -> "THEME_${scheme.name}_" + arrayOf("LIGHT", "DARK", "OLED")[mode]
+		// SAUCETRACK has no THEME_* manifest aliases; its themed icon is the default launcher entry.
+		AppIcon.THEMED -> if (scheme == ColorScheme.SAUCETRACK) {
+			"DEFAULT"
+		} else {
+			"THEME_${scheme.name}_" + arrayOf("LIGHT", "DARK", "OLED")[mode]
+		}
 		AppIcon.STATIC -> "DEFAULT"
 	}
 
 	private fun allAliases(): List<String> = listOf("DEFAULT", "DEFAULT_WHITE", "DEFAULT_BLACK", "MONO", "MONO_LIGHT") +
-		ColorScheme.entries.flatMap { scheme -> listOf("LIGHT", "DARK", "OLED").map { "THEME_${scheme.name}_$it" } }
+		ColorScheme.entries.filter { it != ColorScheme.SAUCETRACK }
+			.flatMap { scheme -> listOf("LIGHT", "DARK", "OLED").map { "THEME_${scheme.name}_$it" } }
 }
 
 /**

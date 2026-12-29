@@ -382,6 +382,9 @@ class MangaListActivity :
 		val filterBadge = ViewBadge(chipSort, this)
 		filterBadge.setMaxCharacterCount(0)
 		val isDynamic = filter.isDynamicFilter
+		// SauceReader: the Komikku chips row already shows Popular/Latest selection,
+		// so the duplicate sort indicator in the header stays hidden.
+		chipSort.isVisible = false
 		filter.observe().observe(this) { snapshot ->
 			if (isDynamic) {
 				// A server-side sort lives inside the Mihon FilterList (encoded as a "srt@" tag) and
@@ -398,10 +401,11 @@ class MangaListActivity :
 					chipSort.setText(R.string.popular)
 					chipSort.setIconResource(R.drawable.ic_sort_popular)
 				}
-				chipSort.isVisible = true
+				chipSort.isVisible = false
 				filterBadge.counter = if (snapshot.listFilter.tags.any { !it.key.startsWith(MihonFilterMapper.SORT_KEY_PREFIX) }) 1 else 0
 			} else {
-				chipSort.setTextAndVisible(snapshot.sortOrder.titleRes)
+				chipSort.setText(snapshot.sortOrder.titleRes)
+				chipSort.isVisible = false
 				filterBadge.counter = if (snapshot.listFilter.hasNonSearchOptions()) 1 else 0
 			}
 		}

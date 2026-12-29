@@ -74,6 +74,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.ImageLoader
+import coil3.compose.AsyncImage
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.model.LocalMangaSource
 import org.koitharu.kotatsu.core.model.UnknownMangaSource
@@ -111,6 +113,8 @@ import org.koitharu.kotatsu.list.ui.model.MangaGridModel
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.search.domain.SearchKind
+import org.koitharu.kotatsu.search.domain.SmartSearchCopy
+import org.koitharu.kotatsu.search.domain.SmartSearchGroup
 import org.koitharu.kotatsu.search.domain.splitTagQuery
 import org.koitharu.kotatsu.search.ui.SourceFavicon
 import org.koitharu.kotatsu.search.ui.TonalActionItem
@@ -789,10 +793,26 @@ private fun SearchResultsPage(
 				verticalArrangement = Arrangement.spacedBy(10.dp),
 			) {
 				items(
-					items = state.exactSections,
+					items = state.localSections,
 					key = { section -> "exact_${section.source.name}_${section.titleResId}" },
 				) { section ->
 					sourceSection(section, Modifier.animateItem())
+				}
+
+				// Smart search: same story across sources grouped, best copy open first,
+				// remaining copies collapsed ranked second-best to worst.
+				items(
+					items = state.smartGroups,
+					key = { group -> "smart_${group.key}" },
+				) { group ->
+					SmartSearchGroupCard(
+						group = group,
+						imageLoader = imageLoader,
+						itemActions = itemActions,
+						modifier = Modifier
+							.padding(start = ListMarginStart, end = ListMarginEnd)
+							.animateItem(),
+					)
 				}
 
 				if (state.fallbackSections.isNotEmpty()) {
@@ -830,11 +850,141 @@ private fun SearchResultsPage(
 				listState = listState,
 				sectionTitleAt = { index ->
 					// The genre banner sits between the two groups.
-					val section = state.exactSections.getOrNull(index)
-						?: state.fallbackSections.getOrNull((index - state.exactSections.size - 1).coerceAtLeast(0))
-					section?.getTitle(context)
+					val localCount = state.localSections.size
+					val groupCount = state.smartGroups.size
+					when {
+						index < localCount -> state.localSections.getOrNull(index)?.getTitle(context)
+						index < localCount + groupCount -> state.smartGroups.getOrNull(index - localCount)?.title
+						else -> state.fallbackSections
+							.getOrNull((index - localCount - groupCount - 1).coerceAtLeast(0))
+							?.getTitle(context)
+					}
 				},
 				topContentPadding = 4.dp,
+			)
+		}
+	}
+}
+
+@Composable
+private fun SmartSearchGroupCard(
+	group: SmartSearchGroup,
+	imageLoader: ImageLoader,
+	itemActions: MangaItemActions,
+	modifier: Modifier = Modifier,
+) {
+	val colors = MaterialTheme.colorScheme
+	var expanded by rememberSaveable(group.key) { mutableStateOf(false) }
+	Surface(
+		shape = RoundedCornerShape(20.dp),
+		color = colors.surfaceContainer,
+		modifier = modifier.fillMaxWidth(),
+	) {
+		Column(modifier = Modifier.fillMaxWidth()) {
+			SmartSearchCopyRow(
+				copy = group.best,
+				isBest = group.copies.size > 1,
+				imageLoader = imageLoader,
+				onClick = { itemActions.onItemClick(group.best.item) },
+				onLongClick = { itemActions.onItemLongClick(group.best.item) },
+			)
+			if (group.others.isNotEmpty()) {
+				Row(
+					modifier = Modifier
+						.fillMaxWidth()
+						.clickable { expanded = !expanded }
+						.padding(horizontal = 16.dp, vertical = 10.dp),
+					verticalAlignment = Alignment.CenterVertically,
+				) {
+					Text(
+						text = stringResource(R.string.search_other_sources, group.others.size),
+						style = MaterialTheme.typography.labelLarge,
+						color = colors.primary,
+						modifier = Modifier.weight(1f),
+					)
+					Icon(
+						painter = painterResource(R.drawable.ic_expand_more),
+						contentDescription = null,
+						tint = colors.primary,
+						modifier = Modifier
+							.size(20.dp)
+							.rotate(if (expanded) 180f else 0f),
+					)
+				}
+				AnimatedVisibility(
+					visible = expanded,
+					enter = expandVertically() + fadeIn(),
+					exit = shrinkVertically() + fadeOut(),
+				) {
+					Column {
+						group.others.forEach { copy ->
+							SmartSearchCopyRow(
+								copy = copy,
+								isBest = false,
+								imageLoader = imageLoader,
+								onClick = { itemActions.onItemClick(copy.item) },
+								onLongClick = { itemActions.onItemLongClick(copy.item) },
+							)
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+@Composable
+private fun SmartSearchCopyRow(
+	copy: SmartSearchCopy,
+	isBest: Boolean,
+	imageLoader: ImageLoader,
+	onClick: () -> Unit,
+	onLongClick: () -> Unit,
+) {
+	val context = LocalContext.current
+	val colors = MaterialTheme.colorScheme
+	val item = copy.item
+	Row(
+		modifier = Modifier
+			.fillMaxWidth()
+			.clickable(onClick = onClick)
+			.padding(horizontal = 12.dp, vertical = 10.dp),
+		verticalAlignment = Alignment.CenterVertically,
+		horizontalArrangement = Arrangement.spacedBy(12.dp),
+	) {
+		AsyncImage(
+			model = item.coverUrl,
+			imageLoader = imageLoader,
+			contentDescription = null,
+			contentScale = ContentScale.Crop,
+			modifier = Modifier
+				.size(width = 44.dp, height = 62.dp)
+				.clip(RoundedCornerShape(8.dp))
+				.background(colors.surfaceContainerHigh),
+		)
+		Column(modifier = Modifier.weight(1f)) {
+			Text(
+				text = item.title,
+				style = MaterialTheme.typography.titleSmall,
+				fontWeight = FontWeight.SemiBold,
+				color = colors.onSurface,
+				maxLines = 2,
+				overflow = TextOverflow.Ellipsis,
+			)
+			val sourceTitle = remember(context, item.source) { item.source.getTitle(context) }
+			val chaptersText = copy.chapterCount?.let {
+				pluralStringResource(R.plurals.chapters, it, it)
+			}
+			Text(
+				text = listOfNotNull(
+					if (isBest) stringResource(R.string.search_best_match) else null,
+					sourceTitle,
+					chaptersText,
+				).joinToString(" • "),
+				style = MaterialTheme.typography.bodySmall,
+				color = if (isBest) colors.primary else colors.onSurfaceVariant,
+				maxLines = 1,
+				overflow = TextOverflow.Ellipsis,
 			)
 		}
 	}

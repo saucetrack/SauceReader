@@ -101,7 +101,7 @@ class ScrobblerConfigViewModel @Inject constructor(
 	): ScrobblerService {
 		val serviceId = savedStateHandle.get<Int>(AppRouter.KEY_ID) ?: 0
 		if (serviceId != 0) {
-			return ScrobblerService.entries.first { it.id == serviceId }
+			return ScrobblerService.entries.firstOrNull { it.id == serviceId } ?: ScrobblerService.SAUCETRACK
 		}
 		val uri = savedStateHandle.require<Uri>(AppRouter.KEY_DATA)
 		return ScrobblerConfigActivity.serviceOf(uri) ?: error("Wrong scrobbler uri: $uri")

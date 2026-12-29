@@ -38,7 +38,7 @@ class ScrobblerStorage internal constructor(
 				id = lines[0].toLong(),
 				nickname = lines[1],
 				avatar = lines[2].nullIfEmpty(),
-				service = ScrobblerService.valueOf(lines[3]),
+				service = runCatching { ScrobblerService.valueOf(lines[3]) }.getOrNull() ?: return@let null,
 			)
 		}
 		set(value) = prefs.edit {
