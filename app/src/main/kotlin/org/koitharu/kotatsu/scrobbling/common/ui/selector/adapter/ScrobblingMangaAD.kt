@@ -27,6 +27,13 @@ fun scrobblingMangaAD(
 			trackerEntryInfo(context.resources, item.kind, item.year, item.chapters),
 			item.confidence?.let { "$it% match" },
 		).joinToString(" · ").ifBlank { item.altName }
-		binding.imageViewCover.setImageAsync(item.cover, null)
+		binding.imageViewCover.apply {
+			if (errorDrawable == null) {
+				errorDrawable = androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_empty_common)
+				placeholderDrawable = errorDrawable
+				fallbackDrawable = errorDrawable
+			}
+			setImageAsyncWithFallback(item.cover, item.coverFallback)
+		}
 	}
 }

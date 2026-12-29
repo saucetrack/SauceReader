@@ -123,6 +123,32 @@ open class CoilImageView @JvmOverloads constructor(
 			.build(),
 	)
 
+	/**
+	 * Thumb -> full cover -> placeholder: a 404ing thumb (e.g. SauceTracker image proxy)
+	 * silently retries with [fallbackUrl]; if that also fails the error/placeholder drawable
+	 * shows instead of a broken tile.
+	 */
+	fun setImageAsyncWithFallback(url: String?, fallbackUrl: String?) {
+		val primary = url?.takeIf { it.isNotBlank() }
+		val fallback = fallbackUrl?.takeIf { it.isNotBlank() && it != primary }
+		if (primary == null) {
+			setImageAsync(fallback)
+			return
+		}
+		enqueueRequest(
+			newRequestBuilder()
+				.data(primary)
+				.listener(
+					onError = { _, _ ->
+						if (fallback != null && currentImageData == primary) {
+							enqueueRequest(newRequestBuilder().data(fallback).build(), force = true)
+						}
+					},
+				)
+				.build(),
+		)
+	}
+
 	fun disposeImage() {
 		networkWaitingJob?.cancel()
 		networkWaitingJob = null

@@ -138,4 +138,5 @@ data class BulkTrackCandidate(
 	val isBestMatch: Boolean = false,
 	val author: String? = null,
 	val confidence: Int? = null,
+	val coverFallback: String? = null,
 )

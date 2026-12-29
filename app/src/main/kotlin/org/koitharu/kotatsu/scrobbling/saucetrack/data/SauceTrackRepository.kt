@@ -190,7 +190,7 @@ class SauceTrackRepository @Inject constructor(
 				id = rememberWorkId(workId),
 				name = title,
 				altName = titles.getOrNull(1),
-				cover = json.getStringOrNull("thumb") ?: json.getStringOrNull("cover"), // 200w cached thumb for speed
+				cover = json.getStringOrNull("thumb")?.takeIf { it.isNotBlank() } ?: json.getStringOrNull("cover"), // 200w cached thumb for speed
 				url = seriesUrl(workId),
 				isBestMatch = isTitleMatch(query, titles),
 				kind = json.getStringOrNull("subtype"),
@@ -199,6 +199,7 @@ class SauceTrackRepository @Inject constructor(
 				primaryTitles = titles.take(3),
 				titles = titles,
 				author = authors.firstOrNull(),
+				coverFallback = json.getStringOrNull("cover")?.takeIf { it.isNotBlank() },
 			)
 		}
 		if (hints == null) return results

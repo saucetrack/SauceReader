@@ -365,6 +365,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 				chapters = it.chapters,
 				author = it.author,
 				confidence = it.confidence,
+				coverFallback = it.coverFallback,
 			)
 		}
 		val isPickedOrLinked = saved.isChecked || saved.link == BulkTrackItem.LinkState.LINKED

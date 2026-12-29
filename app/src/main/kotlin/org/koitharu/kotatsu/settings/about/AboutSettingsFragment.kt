@@ -162,7 +162,7 @@ class AboutSettingsFragment : BaseComposeSettingsFragment(R.string.about) {
 		viewModel.onUpdateAvailable.observeEvent(viewLifecycleOwner, ::onUpdateAvailable)
 		viewModel.onExportLog.observeEvent(viewLifecycleOwner) { content ->
 			pendingLogContent = content
-			saveLogLauncher.launch("dropsauce_log_${System.currentTimeMillis()}.txt")
+			saveLogLauncher.launch("saucereader_log_${System.currentTimeMillis()}.txt")
 		}
 	}
 
@@ -218,7 +218,7 @@ private fun AboutScreen(
 	SettingsScaffold {
 		// Hero header: app icon + name + version chip — gives the About screen a sense of place
 		// instead of being just another list of links.
-		item { AboutHero(appVersion = appVersion) }
+		item { AboutHero(appVersion = appVersion, onOpenSauceTracker = { onOpenLink(R.string.url_saucetracker, R.string.saucetrack) }) }
 		item { Spacer(Modifier.height(16.dp).fillMaxWidth()) }
 		item {
 			SettingsGroup(title = "Updates") {
@@ -337,69 +337,80 @@ private fun AboutScreen(
 }
 
 @Composable
-private fun AboutHero(appVersion: String) {
+private fun AboutHero(appVersion: String, onOpenSauceTracker: () -> Unit) {
 	val cs = MaterialTheme.colorScheme
-	val decorColor = cs.onPrimaryContainer.copy(alpha = 0.20f)
-	val decorColorStrong = cs.onPrimaryContainer.copy(alpha = 0.28f)
 	Surface(
 		modifier = Modifier.fillMaxWidth(),
 		shape = RoundedCornerShape(28.dp),
-		color = cs.primaryContainer,
+		color = Color(0xFF0B1220),
 	) {
 		Box(modifier = Modifier.fillMaxWidth()) {
-			val infiniteTransition = rememberInfiniteTransition(label = "HeroShapes")
-
-			// Three pairs from the real M3 Expressive shape set, each shape continuously morphing into
-			// its partner and back. Built once: a Morph is not cheap to construct.
-			val ghostToSemiCircle = remember { Morph(ghostishShape(), semiCircleShape()) }
-			val sunnyToCookie = remember { Morph(verySunnyShape(), cookie6Shape()) }
-			val triangleToPentagon = remember { Morph(triangleShape(), pentagonShape()) }
-
-			val ghostProgress by infiniteTransition.morphProgress(9000, "ghostProgress")
-			val ghostSpin by infiniteTransition.spin(34000, "ghostSpin")
-			val sunnyProgress by infiniteTransition.morphProgress(7000, "sunnyProgress")
-			val sunnySpin by infiniteTransition.spin(26000, "sunnySpin", reverse = true)
-			val triangleProgress by infiniteTransition.morphProgress(11000, "triangleProgress")
-			val triangleSpin by infiniteTransition.spin(40000, "triangleSpin")
-			val drift by infiniteTransition.animateFloat(
-				initialValue = -1f,
-				targetValue = 1f,
-				animationSpec = infiniteRepeatable(
-					animation = tween(13000, easing = EaseInOut),
-					repeatMode = RepeatMode.Reverse,
-				),
-				label = "drift",
-			)
-
-			// Clipped by the Surface's rounded shape. The centred app icon, title and chips own the
-			// middle column, so the shapes stay in the corners and along the edges - clear of the
-			// content and well apart from each other.
+			// SauceReader artwork matching the icon: navy field, sparkles/stars,
+			// open-book pages in the corners and a blue splash wave along the bottom.
 			Canvas(modifier = Modifier.matchParentSize()) {
-				val unit = size.minDimension
-				drawMorph(
-					morph = ghostToSemiCircle,
-					progress = ghostProgress,
-					center = Offset(size.width * 0.11f, size.height * 0.20f + drift * 10f),
-					size = unit * 0.42f,
-					rotationDeg = ghostSpin,
-					color = decorColor,
+				val w = size.width
+				val h = size.height
+				val star = Color(0xFFBFE3FF)
+				val cyan = Color(0xFF38BDF8)
+				val blue = Color(0xFF2F7BFF)
+				// stars / sparkles
+				val stars = listOf(
+					0.08f to 0.16f, 0.18f to 0.42f, 0.30f to 0.10f, 0.72f to 0.12f,
+					0.86f to 0.30f, 0.93f to 0.14f, 0.64f to 0.30f, 0.12f to 0.68f, 0.90f to 0.62f,
 				)
-				drawMorph(
-					morph = sunnyToCookie,
-					progress = sunnyProgress,
-					center = Offset(size.width * 0.94f, size.height * 0.52f - drift * 12f),
-					size = unit * 0.56f,
-					rotationDeg = sunnySpin,
-					color = decorColorStrong,
-				)
-				drawMorph(
-					morph = triangleToPentagon,
-					progress = triangleProgress,
-					center = Offset(size.width * 0.15f, size.height * 0.90f),
-					size = unit * 0.34f,
-					rotationDeg = triangleSpin,
-					color = decorColorStrong,
-				)
+				stars.forEachIndexed { i, (fx, fy) ->
+					val c = Offset(w * fx, h * fy)
+					val r = (if (i % 3 == 0) 9f else 5.5f)
+					val path = Path().apply {
+						moveTo(c.x, c.y - r)
+						quadraticBezierTo(c.x, c.y, c.x + r, c.y)
+						quadraticBezierTo(c.x, c.y, c.x, c.y + r)
+						quadraticBezierTo(c.x, c.y, c.x - r, c.y)
+						quadraticBezierTo(c.x, c.y, c.x, c.y - r)
+						close()
+					}
+					drawPath(path, star.copy(alpha = 0.75f))
+				}
+				// open book, bottom-left and bottom-right page fans
+				fun book(cx: Float, cy: Float, bw: Float, flip: Boolean) {
+					val dir = if (flip) -1f else 1f
+					for (i in 0..2) {
+						val lift = i * bw * 0.10f
+						val page = Path().apply {
+							moveTo(cx, cy)
+							quadraticBezierTo(
+								cx + dir * bw * 0.45f, cy - bw * 0.34f - lift,
+								cx + dir * bw, cy - bw * 0.18f - lift,
+							)
+							quadraticBezierTo(
+								cx + dir * bw * 0.45f, cy + bw * 0.02f - lift,
+								cx, cy + bw * 0.16f,
+							)
+							close()
+						}
+						drawPath(page, Color.White.copy(alpha = 0.10f + i * 0.05f))
+					}
+				}
+				book(w * 0.04f, h * 0.86f, w * 0.30f, flip = false)
+				book(w * 0.96f, h * 0.86f, w * 0.30f, flip = true)
+				// splash wave along the bottom, two layered crests
+				fun wave(baseY: Float, amp: Float, color: Color) {
+					val path = Path().apply {
+						moveTo(0f, h)
+						lineTo(0f, baseY)
+						cubicTo(w * 0.22f, baseY - amp, w * 0.34f, baseY + amp, w * 0.52f, baseY - amp * 0.4f)
+						cubicTo(w * 0.70f, baseY - amp * 1.5f, w * 0.84f, baseY + amp * 0.6f, w, baseY - amp)
+						lineTo(w, h)
+						close()
+					}
+					drawPath(path, color)
+				}
+				wave(h * 0.94f, h * 0.05f, cyan.copy(alpha = 0.28f))
+				wave(h * 0.985f, h * 0.045f, blue.copy(alpha = 0.38f))
+				// splash droplets above the wave
+				listOf(0.24f to 0.86f, 0.55f to 0.82f, 0.78f to 0.88f).forEach { (fx, fy) ->
+					drawCircle(cyan.copy(alpha = 0.55f), radius = 4.5f, center = Offset(w * fx, h * fy))
+				}
 			}
 		Column(
 			modifier = Modifier
@@ -414,7 +425,7 @@ private fun AboutHero(appVersion: String) {
 				modifier = Modifier
 					.size(108.dp)
 					.clip(RoundedCornerShape(34.dp))
-					.background(cs.onPrimaryContainer.copy(alpha = 0.10f)),
+					.background(Color.White.copy(alpha = 0.10f)),
 				contentAlignment = Alignment.Center,
 			) {
 				Image(
@@ -428,7 +439,7 @@ private fun AboutHero(appVersion: String) {
 			Text(
 				text = stringResource(R.string.app_name),
 				style = MaterialTheme.typography.headlineLarge.asHero(),
-				color = cs.onPrimaryContainer,
+				color = Color(0xFFE8EEF9),
 			)
 			Row(
 				horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -439,8 +450,9 @@ private fun AboutHero(appVersion: String) {
 					text = "v$appVersion",
 				)
 				AboutMetaPill(
-					icon = R.drawable.ic_github,
-					text = "HuzaifaKhalid1311",
+					icon = R.drawable.ic_open_external,
+					text = stringResource(R.string.saucetrack),
+					onClick = onOpenSauceTracker,
 				)
 			}
 		}
@@ -452,11 +464,14 @@ private fun AboutHero(appVersion: String) {
 private fun AboutMetaPill(
 	@androidx.annotation.DrawableRes icon: Int,
 	text: String,
+	onClick: (() -> Unit)? = null,
 ) {
 	val cs = MaterialTheme.colorScheme
 	Surface(
 		shape = RoundedCornerShape(50),
-		color = cs.onPrimaryContainer.copy(alpha = 0.16f),
+		color = Color.White.copy(alpha = 0.16f),
+		onClick = { onClick?.invoke() },
+		enabled = onClick != null,
 	) {
 		Row(
 			modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
@@ -466,13 +481,13 @@ private fun AboutMetaPill(
 			Icon(
 				painter = painterResource(icon),
 				contentDescription = null,
-				tint = cs.onPrimaryContainer,
+				tint = Color(0xFFE8EEF9),
 				modifier = Modifier.size(15.dp),
 			)
 			Text(
 				text = text,
 				style = MaterialTheme.typography.labelLarge,
-				color = cs.onPrimaryContainer,
+				color = Color(0xFFE8EEF9),
 				fontWeight = FontWeight.Medium,
 			)
 		}

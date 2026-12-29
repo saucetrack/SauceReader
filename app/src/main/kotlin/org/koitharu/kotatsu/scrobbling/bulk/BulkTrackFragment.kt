@@ -44,6 +44,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -608,6 +609,7 @@ private fun ResultRow(
 		)
 		EntrySide(
 			cover = choice?.cover,
+			coverFallback = choice?.coverFallback,
 			title = choice?.name,
 			imageLoader = imageLoader,
 			isTracker = true,
@@ -651,6 +653,7 @@ private fun ResultRow(
 private fun EntrySide(
 	cover: Any?,
 	title: String?,
+	coverFallback: String? = null,
 	imageLoader: ImageLoader,
 	modifier: Modifier = Modifier,
 	isTracker: Boolean = false,
@@ -664,11 +667,21 @@ private fun EntrySide(
 			.clip(RoundedCornerShape(6.dp))
 			.background(MaterialTheme.colorScheme.surfaceContainerHighest)
 		if (title != null) {
+			// Thumb -> full cover -> placeholder, never a broken/404 tile
+			var model by androidx.compose.runtime.remember(cover, coverFallback) {
+				androidx.compose.runtime.mutableStateOf<Any?>(cover)
+			}
 			AsyncImage(
-				model = cover,
+				model = model,
 				imageLoader = imageLoader,
 				contentDescription = null,
 				contentScale = ContentScale.Crop,
+				placeholder = painterResource(R.drawable.ic_empty_common),
+				error = painterResource(R.drawable.ic_empty_common),
+				fallback = painterResource(R.drawable.ic_empty_common),
+				onError = {
+					if (coverFallback != null && model != coverFallback) model = coverFallback
+				},
 				modifier = coverModifier,
 			)
 		} else {

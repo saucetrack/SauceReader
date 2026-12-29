@@ -432,6 +432,7 @@ fun ScrobblerManga.toCandidate() = BulkTrackCandidate(
 	isBestMatch = isBestMatch,
 	author = author,
 	confidence = confidence,
+	coverFallback = coverFallback,
 )
 
 /** Done / total for the step the session is on. */

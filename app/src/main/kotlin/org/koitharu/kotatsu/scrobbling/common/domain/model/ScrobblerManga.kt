@@ -20,6 +20,8 @@ data class ScrobblerManga(
 	val author: String? = null,
 	/** Server match confidence 0-100 when the tracker provides it (SauceTracker matcher). */
 	val confidence: Int? = null,
+	/** Full-size cover to try when [cover] (often a thumb) 404s. */
+	val coverFallback: String? = null,
 ) : ListModel {
 
 	override fun areItemsTheSame(other: ListModel): Boolean {
