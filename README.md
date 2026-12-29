@@ -1,180 +1,74 @@
-> **SauceReader** — a comics-only fork of DropSauce with SauceTracker
-> (sauce-track.vercel.app) built in as a native tracker (trackers:
-> SauceTracker, MangaUpdates and MyAnimeList only). SauceReader is a
-> comic reader: Mihon/Tsundoku comic extensions and CBZ/ZIP/PDF comic files.
-> DropSauce's novel features (LNReader plugins, novel extensions, EPUB books)
-> are removed/disabled. See [NOTICE.md](NOTICE.md) for the fork notice,
-> licence and list of changes. The upstream DropSauce README follows below;
-> where it describes novel features, they do not apply to SauceReader.
->
-> ---
-
 <p align="center">
-  <img src="assets/app-icon-dark.svg" alt="DropSauce app icon" width="96" />
+  <img src="assets/saucereader-icon.png" alt="SauceReader icon" width="128" />
 </p>
 
-<h1 align="center">DropSauce</h1>
+<h1 align="center">SauceReader</h1>
 
 <p align="center">
-  A lightweight, modern comic reader for Android with a beautiful Material 3 Expressive design. Supports Mihon comic extensions.
+  A comics-only reader for Android — manga, manhwa, manhua and webtoons,
+  with <a href="https://saucetracker.vercel.app">SauceTracker</a> tracking built in.
 </p>
 
 <p align="center">
-  <a href="https://github.com/saucetrack/SauceReader/releases/download/v0.1.4/SauceReader-v0.1.4.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
-  <a href="https://f-droid.org/packages/org.haziffe.dropsauce/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
+  <a href="https://github.com/saucetrack/SauceReader/releases/latest"><img alt="Download APK" src="https://img.shields.io/github/v/release/saucetrack/SauceReader?style=for-the-badge&logo=github&label=Download%20APK"></a>
+  <a href="LICENSE"><img alt="GPLv3 license" src="https://img.shields.io/github/license/saucetrack/SauceReader?style=for-the-badge"></a>
+  <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white">
 </p>
 
-<p align="center">
-  <sub>Note: The F-Droid build does not include Google Drive sync.</sub>
-</p>
+## Download
 
-<p align="center">
-  <a href="https://github.com/HuzaifaKhalid1311/DropSauce/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/HuzaifaKhalid1311/DropSauce?style=for-the-badge&logo=github&label=latest"></a>
-  <a href="https://discord.com/channels/1435615296202477581/1435650246163169382/1435651186140119091"><img alt="Discord online users" src="https://img.shields.io/discord/1435615296202477581?style=for-the-badge&logo=discord&logoColor=white&label=discord&color=5865F2"></a>
-  <a href="https://github.com/HuzaifaKhalid1311/DropSauce/releases"><img alt="Total downloads" src="https://img.shields.io/github/downloads/HuzaifaKhalid1311/DropSauce/total?style=for-the-badge&logo=github&label=downloads"></a>
-  <a href="LICENSE"><img alt="GPLv3 license" src="https://img.shields.io/github/license/HuzaifaKhalid1311/DropSauce?style=for-the-badge"></a>
-</p>
-
-<p align="center">
-  <a href="https://developer.android.com/"><img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white"></a>
-  <a href="https://kotlinlang.org/"><img alt="Kotlin" src="https://img.shields.io/github/languages/top/HuzaifaKhalid1311/DropSauce?style=for-the-badge&logo=kotlin&logoColor=white"></a>
-  <a href="https://developer.android.com/compose"><img alt="Jetpack Compose" src="https://img.shields.io/badge/Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white"></a>
-  <a href="https://m3.material.io/"><img alt="Material 3 Expressive" src="https://img.shields.io/badge/Material%203-Expressive-6750A4?style=for-the-badge&logo=materialdesign&logoColor=white"></a>
-</p>
-
-## About
-
-DropSauce is a free and open-source comic and novel reader for Android, built to feel quick, clean, and comfortable to use with a lot of features.
-
-⭐Please give the repo a star if you like the project. It helps more people find it.🌟
+Get the latest APK from [Releases](https://github.com/saucetrack/SauceReader/releases/latest).
+After that, updates appear at the top of the app — tap to update, no manual downloads.
 
 ## Screenshots
 
 <p align="center">
-  <img src="assets/main_favorites-preview.webp" alt="DropSauce favorites screen" width="31%" />
-  <img src="assets/feed-preview.webp" alt="DropSauce feed screen" width="31%" />
-  <img src="assets/explore-preview.webp" alt="DropSauce explore screen" width="31%" />
-  <img src="assets/settings-preview.webp" alt="DropSauce settings screen" width="31%" />
-  <img src="assets/manga_details_page-preview.webp" alt="DropSauce details screen" width="31%" />
-  <img src="assets/chapters_list-preview.webp" alt="DropSauce chapter list" width="31%" />
-  <img src="assets/paged_reading_ui-preview.webp" alt="DropSauce manga reading screen" width="31%" />
-  <img src="assets/reading_ui-preview.webp" alt="DropSauce manhwa reading screen" width="31%" />
-  <img src="assets/novel_reading_ui-preview.webp" alt="DropSauce novel reading screen" width="31%" />
-</p>
-
-<p align="center">
-  <sub>Favorites | Feed | Settings | Source Browsing | Details | Chapters | Manga Reader | Webtoon Reader | Novel Reader</sub>
+  <img src="assets/screenshot-browse-chips.jpg" alt="Browsing a source with Popular, Latest, Daily and Filter chips" width="31%" />
+  <img src="assets/screenshot-appearance.jpg" alt="Appearance settings in the SauceTracker navy theme" width="31%" />
+  <img src="assets/screenshot-mal-connect.jpg" alt="Connecting MyAnimeList tracking as SauceReader" width="31%" />
 </p>
 
 ## Highlights
-- Full novel reading support alongside manga, including offline EPUB file importing.
-- Multi-source extension engine supporting Mihon and Tsundoku APK extensions and LNReader JS plugins.
-- Lightweight Android-first experience with a modern, polished interface.
-- Rich extension support with library, reading, history, bookmarks, tracking, stats, and settings tools.
-- Fully translated into 22 languages.
-- The app and its extensions keep themselves up to date (GitHub version).
-- Google Drive sync and local backup/restore to keep your setup moving with you.
-- Supports Kotatsu and Mihon backup restoration alongside Google Drive sync.
-- Free and open-source under the GPLv3 license.
 
-<details>
-<summary><strong>Features</strong></summary>
+- **Strictly comics** — manga, manhwa, manhua and webtoons only. No novels, no clutter.
+- **Extensions ready out of the box** — Mihon/Tsundoku comic extensions, with the
+  [Keiyoushi](https://keiyoushi.github.io/extensions/) extension store pre-integrated,
+  so you can start adding sources immediately instead of hunting for store links.
+  Installed extensions update automatically in the background where Android allows.
+- **Komikku-style browse chips** — Popular / Latest / Daily / Popular Today / Filter
+  one tap apart inside every source, plus saved filter presets per source.
+- **Smart global search** — search every installed extension at once. The same title
+  from different sources is grouped into one result: the copy with the most chapters
+  opens first, the rest stay collapsed underneath ranked second-best to worst.
+- **Chapters update on open** — opening a story fetches its latest chapters from the
+  source automatically, no manual refresh.
+- **Batch tracking** — track one story on SauceTracker, MangaUpdates and MyAnimeList
+  together: pick the entry on each tracker, tap Done, all of them save at once.
+- **One-tap SauceTracker connect** — sign in on the site, approve, and you're linked.
+  No API keys to copy.
+- **In-app updates** — new versions show at the top of the app; one tap updates.
+- **Backup restore** — bring your library over from Mihon, Komikku or DropSauce backups.
+- Library, history, bookmarks, downloads, and CBZ/ZIP/CBR/PDF comic files, in a
+  clean SauceTracker-navy theme.
 
-- Comfortable manga, webtoon and novel reading experience with configurable reader behavior, haptics, and zoom gestures.
-- EPUB novel importing for offline reading.
-- Extensive extension ecosystem supporting Mihon and Tsundoku APK extensions and LNReader JS plugins.
-- Reverse tracking integration with a redesigned tracking menu.
-- Favorites, history, bookmarks, tracking, stats, and categories to keep your library organized.
-- Google Drive sync for library, history, bookmarks, tracking, stats, settings, and covers.
-- Local backup and restore system for moving or protecting your setup.
-- Material 3 Expressive details page for clear and quick overview.
-- New onboarding/welcome flow with sync and restore setup.
-- Android widgets for continue reading, favorites, and reading stats.
-- PDF import support, converting PDFs into readable CBZ chapters.
-- App lock with biometric or device credential support.
-- Downloads for offline reading when a source supports it.
-- Silent updates for the app and extensions, with APKs also published through GitHub Releases.
-- 22 complete translations: Arabic, Chinese (Simplified and Traditional), Filipino, French, German, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Tamil, Thai, Turkish, Ukrainian and Vietnamese.
+## SauceReader + SauceTracker
 
-</details>
+SauceReader is made to work hand in hand with
+[**SauceTracker**](https://saucetracker.vercel.app), our tracking site for comics,
+anime, novels, shows and movies:
 
-<details>
-<summary><strong>Recent improvements</strong></summary>
+- **Read in SauceReader, track on SauceTracker** — your reading progress syncs to
+  your SauceTracker list as you read.
+- One account, one list: plan, follow and score series on the site, then pick them
+  up in the app.
+- Connect in one tap from the app's tracking settings — no API key needed.
 
-- Full novel support with offline EPUB file importing.
-- LNReader JS plugin and Tsundoku APK extension support.
-- Interactive zoom gestures in novel reading mode.
-- Added reverse tracking and refreshed tracking menu design.
-- New popup animations across app flows.
-- Redesigned list options, filter menu, and progress tracking.
-- Minor UI improvements, edge-case crash fixes, and release build cleanups.
+## Credits and licence
 
-</details>
+SauceReader is a fork of [DropSauce](https://github.com/HuzaifaKhalid1311/DropSauce)
+(itself built on [Kotatsu](https://github.com/KotatsuApp/Kotatsu)), with browse ideas
+adapted from [Komikku](https://github.com/komikku-app/komikku) and extension support
+from the [Mihon](https://github.com/mihonapp/mihon) ecosystem. Huge thanks to all of
+them. See [NOTICE.md](NOTICE.md) for the full list of changes and credits.
 
-## Star History
-
-<a href="https://www.star-history.com/?repos=HuzaifaKhalid1311%2FDropSauce&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=HuzaifaKhalid1311/DropSauce&type=date&theme=dark&legend=top-left&sealed_token=WCXLPn5xBgloSjmN1d0FVz4b_AhpF7pqchA72IfTFnB7loTdSNmldj4dtjRPvy25mzYWw0HbOjwW5-L3IIKZPiwQNn6MXISsmwmCuCXLybr-2c5ByQ_Ycg" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=HuzaifaKhalid1311/DropSauce&type=date&legend=top-left&sealed_token=WCXLPn5xBgloSjmN1d0FVz4b_AhpF7pqchA72IfTFnB7loTdSNmldj4dtjRPvy25mzYWw0HbOjwW5-L3IIKZPiwQNn6MXISsmwmCuCXLybr-2c5ByQ_Ycg" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=HuzaifaKhalid1311/DropSauce&type=date&legend=top-left&sealed_token=WCXLPn5xBgloSjmN1d0FVz4b_AhpF7pqchA72IfTFnB7loTdSNmldj4dtjRPvy25mzYWw0HbOjwW5-L3IIKZPiwQNn6MXISsmwmCuCXLybr-2c5ByQ_Ycg" />
- </picture>
-</a>
-
-## Contribute
-
-You can send a Pull Request for your patches, fixes, or new features here.
-
-1. Fork the repository.
-2. Create a focused branch for your change.
-3. Fetch the JPEG XL decoder source with `git submodule update --init --recursive`, then build locally with `./gradlew :app:assembleGithubDebug`.
-4. Open a Pull Request with a short explanation of what changed.
-
-Small fixes are welcome. Clear screenshots or short screen recordings are extra helpful for UI changes.
-
-## Credits
-
-DropSauce exists because of the work already done by the open-source Android manga reader community.
-
-Special thanks to the original [Kotatsu](https://github.com/KotatsuApp/Kotatsu) developers, [LNReader](https://github.com/LNReader/lnreader) developers, and the [Mihon](https://github.com/mihonapp/mihon) developers/community for the ideas, code, source ecosystem, and long-running maintenance work that helped shape projects like this.
-
-## Certificate fingerprint
-
-<div align="left">
-
-SHA256:
-
-```plaintext
-B8:4B:C7:C7:0A:5C:B0:BF:EA:9D:EA:D9:E0:5F:00:52:CB:A1:38:4C:AE:F5:97:71:3F:27:52:E4:3F:C9:63:18
-```
-
-</div>
-
-## License
-
-[![GNU GPLv3 Image](https://www.gnu.org/graphics/gplv3-127x51.png)](http://www.gnu.org/licenses/gpl-3.0.en.html)
-
-<div align="left">
-
-All programs from DropSauce™ project are free, open-source programs under the GPL license. You may copy, distribute, and modify the software as long as you keep track of changes/dates in the source files. Any modifications to the software, including code licensed under the GPL (via a compiler), must also be provided under the GPL license.
-
-Some of the code comes from other projects and stays under their own licenses. The full texts are in [`app/src/main/assets/licenses`](app/src/main/assets/licenses) and in the app under settings > about > licenses.
-
-**[Mihon](https://github.com/mihonapp/mihon)**, [Apache License 2.0](app/src/main/assets/licenses/apache-2.0.txt)
-
-Copyright © 2015 Javier Tomás<br>
-Copyright © 2024 Mihon Open Source Project
-
-This covers [`eu/kanade/tachiyomi`](app/src/main/kotlin/eu/kanade/tachiyomi), [`tachiyomi`](app/src/main/kotlin/tachiyomi), the [Shizuku installer](app/src/main/kotlin/org/koitharu/kotatsu/extensions/install/shizuku) (which also has MIT code, Copyright © 2024 Zachary Wander) and parts of [`MihonExtensionLoader.kt`](app/src/main/kotlin/org/koitharu/kotatsu/mihon/MihonExtensionLoader.kt). Files changed for DropSauce say so at the top.
-
-**Others:** [LNReader](app/src/main/assets/licenses/lnreader.txt) (MIT), [novel plugin libraries](app/src/main/assets/licenses/lnreader-libs.txt) (MIT, BSD, ISC), [libjxl](app/src/main/assets/licenses/libjxl.txt) (BSD, MIT), [Google Sans Flex](app/src/main/assets/licenses/google-sans-flex.txt) (OFL 1.1), [Material Symbols](app/src/main/assets/licenses/google.txt) (Apache 2.0).
-
-</div>
-
-## Disclaimer
-
-<div align="left">
-
-The developer(s) of this application do not have any affiliation with the content providers available. If there is any content, it is provided by external libraries added or imported by users; the application itself does not include any built-in content.
-
-</div>
+Licensed under the [GNU GPL v3.0](LICENSE), same as upstream.
