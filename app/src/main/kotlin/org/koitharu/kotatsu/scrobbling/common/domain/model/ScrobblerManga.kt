@@ -17,6 +17,9 @@ data class ScrobblerManga(
 	val primaryTitles: List<String> = listOf(name),
 	/** Every title the tracker lists for it (including synonyms), for telling a related result from an unrelated one. */
 	val titles: List<String> = emptyList(),
+	val author: String? = null,
+	/** Server match confidence 0-100 when the tracker provides it (SauceTracker matcher). */
+	val confidence: Int? = null,
 ) : ListModel {
 
 	override fun areItemsTheSame(other: ListModel): Boolean {

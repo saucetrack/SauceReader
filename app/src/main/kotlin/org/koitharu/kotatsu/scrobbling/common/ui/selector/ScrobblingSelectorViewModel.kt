@@ -38,7 +38,10 @@ import org.koitharu.kotatsu.scrobbling.common.domain.LinkScrobblerUseCase
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
+import org.koitharu.kotatsu.history.data.HistoryRepository
 import org.koitharu.kotatsu.scrobbling.common.ui.selector.model.ScrobblerHint
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.AmbiguousMatchException
+import org.koitharu.kotatsu.scrobbling.saucetrack.domain.SauceTrackScrobbler
 import javax.inject.Inject
 
 @HiltViewModel
@@ -48,6 +51,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	private val linkScrobblerUseCase: LinkScrobblerUseCase,
 	private val bulkStore: BulkTrackStore,
 	private val bulkPicker: BulkTrackPicker,
+	private val historyRepository: HistoryRepository,
 ) : BaseViewModel() {
 
 	val manga = savedStateHandle.require<ParcelableManga>(AppRouter.KEY_MANGA).manga
@@ -105,6 +109,7 @@ class ScrobblingSelectorViewModel @Inject constructor(
 	val selectedItemId = MutableStateFlow(NO_ID)
 	val onClose = MutableEventFlow<Unit>()
 	val onSummary = MutableEventFlow<String>()
+	val onAmbiguous = MutableEventFlow<Unit>()
 
 	/**
 	 * Batch tracking: picks staged per tracker (service id -> target id) while swiping between
@@ -164,7 +169,13 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			listError.value = null
 			val offset = if (append) scrobblerMangaList.value.size else 0
 			runCatchingCancellable {
-				currentScrobbler.findManga(checkNotNull(searchQuery.value), offset, currentType)
+				val scrobbler = currentScrobbler
+				if (scrobbler is SauceTrackScrobbler && offset == 0) {
+					// SauceTracker matcher hints: author / chapter count / synopsis from the source entry
+					scrobbler.findMangaWithHints(checkNotNull(searchQuery.value), manga)
+				} else {
+					scrobbler.findManga(checkNotNull(searchQuery.value), offset, currentType)
+				}
 			}.onSuccess { list ->
 				val newList = (if (append) {
 					scrobblerMangaList.value + list
@@ -189,8 +200,39 @@ class ScrobblingSelectorViewModel @Inject constructor(
 		}
 		val targetId = selectedItemId.value
 		if (targetId == NO_ID) {
-			onClose.call(Unit)
-			return
+			val scrobbler = currentScrobbler
+			if (scrobbler is SauceTrackScrobbler && !isBulkPick &&
+				stagedSelections[scrobbler.scrobblerService.id] == null
+			) {
+				// No manual pick: let the SauceTracker matcher bind by title+hints.
+				// Ambiguous -> candidates become the picker instead of failing.
+				doneJob = launchLoadingJob(Dispatchers.Default) {
+					val (chapter, placeholder) = progressChapter()
+					runCatchingCancellable { scrobbler.bindByTitle(manga, chapter, placeholder) }
+						.onSuccess { boundId ->
+							stagedSelections[scrobbler.scrobblerService.id] = boundId
+							selectedItemId.value = boundId
+							linkStaged()
+						}
+						.onFailure { error ->
+							if (error is AmbiguousMatchException) {
+								scrobblerMangaList.value = error.candidates
+								hasNextPage.value = false
+								listError.value = null
+								onAmbiguous.call(Unit)
+							} else {
+								error.printStackTraceDebug()
+								listError.value = error
+								scrobblerMangaList.value = emptyList()
+							}
+						}
+				}
+				return
+			}
+			if (stagedSelections.isEmpty()) {
+				onClose.call(Unit)
+				return
+			}
 		}
 		if (isBulkPick) {
 			val chosen = selectedManga?.takeIf { it.id == targetId }
@@ -198,13 +240,25 @@ class ScrobblingSelectorViewModel @Inject constructor(
 				?: return
 			doneJob = launchLoadingJob(Dispatchers.Default) {
 				bulkPicker.pick(manga.id, chosen.toCandidate())
+				(currentScrobbler as? SauceTrackScrobbler)?.let { scrobbler ->
+					val (chapter, placeholder) = progressChapter()
+					runCatchingCancellable {
+						scrobbler.confirmCandidate(manga, chosen.id, chapter, placeholder)
+					}
+				}
 				onClose.call(Unit)
 			}
 			return
 		}
 		// Stage the visible pick too, then link every staged tracker together. A tracker whose
 		// staged pick is the entry already linked is left untouched.
-		stagedSelections[currentScrobbler.scrobblerService.id] = targetId
+		if (targetId != NO_ID) {
+			stagedSelections[currentScrobbler.scrobblerService.id] = targetId
+		}
+		doneJob = launchLoadingJob(Dispatchers.Default) { linkStaged() }
+	}
+
+	private suspend fun linkStaged() {
 		val staged = stagedSelections.entries
 			.filter { (serviceId, stagedId) -> linkedTargetIds[serviceId] != stagedId }
 			.mapNotNull { (serviceId, stagedId) ->
@@ -215,10 +269,19 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			onClose.call(Unit)
 			return
 		}
-		doneJob = launchLoadingJob(Dispatchers.Default) {
+		run {
 			val results = staged.map { (scrobbler, stagedId) ->
 				val name = scrobbler.scrobblerService.titleResId
-				runCatchingCancellable { linkScrobblerUseCase(scrobbler, manga, stagedId) }
+				runCatchingCancellable {
+					linkScrobblerUseCase(scrobbler, manga, stagedId)
+					if (scrobbler is SauceTrackScrobbler) {
+						// Teach SauceTracker this title = chosen work (alias learning), best-effort
+						val (chapter, placeholder) = progressChapter()
+						runCatchingCancellable {
+							scrobbler.confirmCandidate(manga, stagedId, chapter, placeholder)
+						}
+					}
+				}
 					.fold(
 						onSuccess = { name to true },
 						onFailure = { error ->
@@ -231,6 +294,18 @@ class ScrobblingSelectorViewModel @Inject constructor(
 			onSummary.call(results.joinToString("|") { (nameRes, ok) -> "$nameRes:${if (ok) 1 else 0}" })
 			onClose.call(Unit)
 		}
+	}
+
+	/** Real chapter from history, or placeholder 1 when nothing read yet. */
+	private suspend fun progressChapter(): Pair<Int, Boolean> {
+		val history = runCatchingCancellable { historyRepository.getOne(manga) }.getOrNull()
+		val chapters = manga.chapters.orEmpty()
+		val chapter = history?.let { h ->
+			chapters.find { it.id == h.chapterId }?.let { ch ->
+				if (ch.number > 0f) ch.number.toInt() else chapters.indexOf(ch) + 1
+			}
+		}
+		return if (chapter != null && chapter > 0) chapter to false else 1 to true
 	}
 
 	fun setScrobblerIndex(index: Int) {
@@ -288,6 +363,8 @@ class ScrobblingSelectorViewModel @Inject constructor(
 				kind = it.kind,
 				year = it.year,
 				chapters = it.chapters,
+				author = it.author,
+				confidence = it.confidence,
 			)
 		}
 		val isPickedOrLinked = saved.isChecked || saved.link == BulkTrackItem.LinkState.LINKED

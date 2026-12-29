@@ -47,6 +47,7 @@ import org.koitharu.kotatsu.scrobbling.common.domain.withoutBracketNotes
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerManga
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerMangaType
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
+import org.koitharu.kotatsu.scrobbling.saucetrack.domain.SauceTrackScrobbler
 import androidx.appcompat.R as appcompatR
 
 /**
@@ -161,7 +162,15 @@ class BulkTrackWorker @AssistedInject constructor(
 		var results = emptyList<ScrobblerManga>()
 		// An alternative title only costs a search when the main one found nothing
 		for (query in names.take(2)) {
-			call { results = scrobbler.findManga(query, 0, type) }
+			call {
+				results = if (scrobbler is SauceTrackScrobbler) {
+					// Matcher hints (author/chapters/synopsis) rank SauceTracker candidates;
+					// close rivals stay UNSURE below, i.e. the per-row candidate picker.
+					scrobbler.findMangaWithHints(query, manga)
+				} else {
+					scrobbler.findManga(query, 0, type)
+				}
+			}
 			if (results.isNotEmpty()) break
 		}
 		// Official/primary titles always outrank loose synonyms (e.g. anthologies that list a
@@ -211,6 +220,12 @@ class BulkTrackWorker @AssistedInject constructor(
 			val result = runCatchingCancellable {
 				val manga = checkNotNull(mangaDataRepository.findMangaById(item.mangaId, withChapters = true))
 				linkScrobblerUseCase(scrobbler, manga, target.id, call, isBulk = true)
+				if (scrobbler is SauceTrackScrobbler) {
+					// Alias learning: chosen candidate binds this exact title server-side
+					runCatchingCancellable {
+						call { scrobbler.confirmCandidate(manga, target.id, 1, placeholderChapter = true) }
+					}
+				}
 			}.onFailure {
 				it.printStackTraceDebug()
 			}
@@ -414,6 +429,8 @@ fun ScrobblerManga.toCandidate() = BulkTrackCandidate(
 	year = year,
 	chapters = chapters,
 	isBestMatch = isBestMatch,
+	author = author,
+	confidence = confidence,
 )
 
 /** Done / total for the step the session is on. */

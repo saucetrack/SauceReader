@@ -149,23 +149,43 @@ class SauceTrackRepository @Inject constructor(
 		listCache = null
 	}
 
-	override suspend fun findManga(query: String, offset: Int, type: ScrobblerMangaType): List<ScrobblerManga> {
+	override suspend fun findManga(query: String, offset: Int, type: ScrobblerMangaType): List<ScrobblerManga> =
+		findMangaWithHints(query, offset, null)
+
+	/**
+	 * Search with matcher hints. GET /api/v1/search itself only takes q/section/limit and ranks
+	 * server-side (alt titles, phonetic folding, learned aliases); author/totalChapters/synopsis
+	 * are sent anyway for forward compatibility and used here to re-rank the slim results, whose
+	 * authors/chapters fields the server returns.
+	 */
+	suspend fun findMangaWithHints(query: String, offset: Int, hints: SauceMatchHints?): List<ScrobblerManga> {
 		// /api/v1/search has no offset; one page of best matches, like Comick.
 		if (offset > 0 || query.isBlank()) return emptyList()
 		val url = "$API_URL/search".toHttpUrl().newBuilder()
 			.addQueryParameter("q", query)
 			.addQueryParameter("section", "comics") // SauceReader tracks comics only
 			.addQueryParameter("limit", SEARCH_LIMIT.toString())
+			.apply {
+				hints?.author?.takeIf { it.isNotBlank() }?.let { addQueryParameter("author", it) }
+				hints?.totalChapters?.takeIf { it > 0 }?.let { addQueryParameter("totalChapters", it.toString()) }
+				hints?.synopsis?.takeIf { it.isNotBlank() }?.let { addQueryParameter("synopsis", it.take(500)) }
+			}
 			.build()
 		val items = execute(Request.Builder().url(url).get().build()).optJSONArray("items") ?: JSONArray()
-		return items.mapJSONNotNull { json ->
+		val results = items.mapJSONNotNull { json ->
 			val workId = json.getStringOrNull("id") ?: return@mapJSONNotNull null
 			val title = json.getStringOrNull("title") ?: return@mapJSONNotNull null
-			val titles = listOfNotNull(
+			val altTitles = json.optJSONArray("altTitles")?.let { arr ->
+				(0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+			}.orEmpty()
+			val titles = (listOfNotNull(
 				title,
 				json.getStringOrNull("nativeTitle"),
 				json.getStringOrNull("romanizedTitle"),
-			).distinct()
+			) + altTitles).distinct()
+			val authors = json.optJSONArray("authors")?.let { arr ->
+				(0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }
+			}.orEmpty()
 			ScrobblerManga(
 				id = rememberWorkId(workId),
 				name = title,
@@ -176,8 +196,110 @@ class SauceTrackRepository @Inject constructor(
 				kind = json.getStringOrNull("subtype"),
 				year = json.optInt("year").takeIf { it > 0 },
 				chapters = json.optInt("chapters").takeIf { it > 0 },
-				primaryTitles = titles,
+				primaryTitles = titles.take(3),
 				titles = titles,
+				author = authors.firstOrNull(),
+			)
+		}
+		if (hints == null) return results
+		// Hint re-rank: author overlap and chapter-count closeness nudge, never bury exact titles.
+		return results.sortedByDescending { r ->
+			var score = if (r.isBestMatch) 100 else 0
+			val wantAuthor = hints.author?.lowercase().orEmpty()
+			if (wantAuthor.isNotBlank() && r.author != null &&
+				wantAuthor.split(' ').any { it.length > 2 && r.author.lowercase().contains(it) }
+			) score += 8
+			val wantChapters = hints.totalChapters ?: 0
+			if (wantChapters > 0 && (r.chapters ?: 0) > 0) {
+				val ratio = minOf(wantChapters, r.chapters!!).toFloat() / maxOf(wantChapters, r.chapters)
+				score += when {
+					ratio >= 0.8f -> 6
+					ratio >= 0.5f -> 3
+					ratio < 0.25f -> -6
+					else -> 0
+				}
+			}
+			score
+		}
+	}
+
+	/**
+	 * Title bind through POST /api/v1/progress, the endpoint that runs the server matcher
+	 * (alt titles, phonetic, author/totalChapters/synopsis hints, learned aliases).
+	 * Auto-match returns the target id; 409 ambiguous_title throws [AmbiguousMatchException]
+	 * with candidates for a picker; 404 with candidates does the same.
+	 * [chapter] is real reading progress, or 1 as a placeholder when nothing was read yet —
+	 * a placeholder bind on a brand-new entry is reset to planning/0 so linking stays honest.
+	 */
+	suspend fun bindByTitle(hints: SauceMatchHints, chapter: Int, placeholderChapter: Boolean): Long {
+		val body = hintsBody(hints).put("chapter", chapter.coerceAtLeast(1))
+		val preExisting = runCatching { fetchList().mapNotNull { it.getStringOrNull("workId") }.toSet() }
+			.getOrDefault(emptySet())
+		val json = try {
+			execute(postJson("$API_URL/progress", body))
+		} catch (e: SauceTrackApiException) {
+			if ((e.code == HttpURLConnection.HTTP_CONFLICT || e.code == HttpURLConnection.HTTP_NOT_FOUND) &&
+				e.candidates.isNotEmpty()
+			) {
+				throw AmbiguousMatchException(e.candidates)
+			}
+			throw e
+		}
+		listCache = null
+		val workId = json.optJSONObject("work")?.getStringOrNull("workId")
+			?: throw IOException("SauceTracker: progress response had no work")
+		if (placeholderChapter && workId !in preExisting) {
+			// Undo the placeholder chapter: this was a match probe, not reading.
+			runCatching { upsert(workId, status = "planning", progress = 0, score = null, notes = "") }
+		}
+		return rememberWorkId(workId)
+	}
+
+	/**
+	 * Confirm a user-picked candidate: resending title + workId teaches the server the alias,
+	 * so this title auto-matches next time. Best-effort; linking itself uses /api/v1/list.
+	 */
+	suspend fun confirmCandidate(hints: SauceMatchHints, targetId: Long, chapter: Int, placeholderChapter: Boolean) {
+		val workId = workIdOf(targetId) ?: return
+		val preExisting = listEntry(workId) != null
+		val body = hintsBody(hints)
+			.put("workId", workId)
+			.put("chapter", chapter.coerceAtLeast(1))
+		runCatching { execute(postJson("$API_URL/progress", body)) }
+		listCache = null
+		if (placeholderChapter && !preExisting) {
+			runCatching { upsert(workId, status = "planning", progress = 0, score = null, notes = "") }
+		}
+	}
+
+	private fun hintsBody(hints: SauceMatchHints): JSONObject = JSONObject()
+		.put("title", hints.title)
+		.put("section", "comics")
+		.apply {
+			hints.author?.takeIf { it.isNotBlank() }?.let { put("author", it) }
+			hints.totalChapters?.takeIf { it > 0 }?.let { put("totalChapters", it) }
+			hints.synopsis?.takeIf { it.isNotBlank() }?.let { put("synopsis", it.take(1000)) }
+		}
+
+	/** 409 ambiguous_title candidates -> picker rows (cover, title, subtype, chapters, confidence). */
+	private fun parseCandidates(json: JSONObject?): List<ScrobblerManga> {
+		val arr = json?.optJSONArray("candidates") ?: return emptyList()
+		return arr.mapJSONNotNull { c ->
+			val workId = c.getStringOrNull("workId") ?: return@mapJSONNotNull null
+			val title = c.getStringOrNull("title") ?: return@mapJSONNotNull null
+			ScrobblerManga(
+				id = rememberWorkId(workId),
+				name = title,
+				altName = c.getStringOrNull("section"),
+				cover = c.getStringOrNull("cover")?.takeIf { it.isNotBlank() },
+				url = seriesUrl(workId),
+				isBestMatch = false,
+				kind = c.getStringOrNull("subtype"),
+				chapters = c.optInt("chapters").takeIf { it > 0 },
+				primaryTitles = listOf(title),
+				titles = listOf(title),
+				confidence = c.optInt("confidence").takeIf { it > 0 }
+					?: c.optInt("score").takeIf { it > 0 },
 			)
 		}
 	}
@@ -286,7 +408,11 @@ class SauceTrackRepository @Inject constructor(
 
 	// --- API plumbing ---
 
-	private class SauceTrackApiException(val code: Int, message: String) : IOException(message)
+	private class SauceTrackApiException(
+		val code: Int,
+		message: String,
+		val candidates: List<ScrobblerManga> = emptyList(),
+	) : IOException(message)
 
 	private fun postJson(url: String, body: JSONObject): Request = Request.Builder()
 		.url(url)
@@ -307,6 +433,11 @@ class SauceTrackRepository @Inject constructor(
 			throw SauceTrackApiException(
 				response.code,
 				"SauceTrack: ${response.code} $error" + if (hint.isNullOrBlank()) "" else " ($hint)",
+				candidates = if (error == "ambiguous_title" || error == "title_not_found") {
+					parseCandidates(json)
+				} else {
+					emptyList()
+				},
 			)
 		}
 		return json ?: JSONObject()
@@ -393,3 +524,15 @@ class SauceTrackRepository @Inject constructor(
 		return (value and Long.MAX_VALUE).takeIf { it != 0L } ?: 1L
 	}
 }
+
+/** Matcher hints sent to SauceTracker search/bind (server names: author, totalChapters, synopsis). */
+data class SauceMatchHints(
+	val title: String,
+	val author: String? = null,
+	val totalChapters: Int? = null,
+	val synopsis: String? = null,
+)
+
+/** Server could not auto-match: [candidates] are for the user to pick from. */
+class AmbiguousMatchException(val candidates: List<ScrobblerManga>) :
+	IOException("SauceTracker: ambiguous title, ${candidates.size} candidates")

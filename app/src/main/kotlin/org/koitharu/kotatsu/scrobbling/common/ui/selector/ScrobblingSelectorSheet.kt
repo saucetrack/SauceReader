@@ -133,6 +133,13 @@ class ScrobblingSelectorSheet :
 				).show()
 			}
 		}
+		viewModel.onAmbiguous.observeEvent(viewLifecycleOwner) {
+			android.widget.Toast.makeText(
+				requireContext(),
+				R.string.saucetracker_ambiguous_pick,
+				android.widget.Toast.LENGTH_LONG,
+			).show()
+		}
 		viewModel.onClose.observeEvent(viewLifecycleOwner) {
 			dismiss()
 		}
