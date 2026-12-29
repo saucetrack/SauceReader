@@ -42,8 +42,10 @@ After that, updates appear at the top of the app — tap to update, no manual do
   opens first, the rest stay collapsed underneath ranked second-best to worst.
 - **Chapters update on open** — opening a story fetches its latest chapters from the
   source automatically, no manual refresh.
-- **Batch tracking** — track one story on SauceTracker, MangaUpdates and MyAnimeList
-  together: pick the entry on each tracker, tap Done, all of them save at once.
+- **Bulk tracking across all your trackers** — tap Tracking, pick the story on the
+  SauceTracker tab, swipe to MangaUpdates and pick it there too, then MyAnimeList.
+  Nothing saves until you tap **Done** — then every tracker you staged is linked
+  together at once, instead of tracking the same story one site at a time.
 - **One-tap SauceTracker connect** — sign in on the site, approve, and you're linked.
   No API keys to copy.
 - **In-app updates** — new versions show at the top of the app; one tap updates.
