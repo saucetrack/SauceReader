@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.fragment.app.activityViewModels
 import coil3.ImageLoader
 import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.core.ui.util.showSnackbarSafely
 import dagger.hilt.android.AndroidEntryPoint
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
@@ -106,11 +107,10 @@ class ScrobblingInfoSheet : BaseAdaptiveSheet<SheetScrobblingBinding>() {
 
 	private fun openInBrowser(info: ScrobblingInfo) {
 		if (!router.openExternalBrowser(info.externalUrl, getString(R.string.open_in_browser))) {
-			Snackbar.make(
-				viewBinding?.root ?: return,
-				R.string.operation_not_supported,
+			viewBinding?.root.showSnackbarSafely(
+				getString(R.string.operation_not_supported),
 				Snackbar.LENGTH_SHORT,
-			).show()
+			)
 		}
 	}
 

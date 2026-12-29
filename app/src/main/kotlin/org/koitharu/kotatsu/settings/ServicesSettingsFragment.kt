@@ -28,7 +28,7 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.core.ui.util.showSnackbarSafely
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -192,16 +192,16 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 			val queued = autoTrackEnqueuer.enqueueExistingFavourites(
 				services = service?.let { listOf(it) },
 			)
-			val view = view ?: return@launch
-			Snackbar.make(
-				view,
+			// The queueing outlives the screen if the user navigates back or the
+			// display turns off; a detached anchor must not crash the app.
+			if (!isAdded) return@launch
+			showSnackbarSafely(
 				if (queued > 0) {
 					getString(R.string.auto_track_queued, queued)
 				} else {
 					getString(R.string.auto_track_queued_none)
 				},
-				Snackbar.LENGTH_LONG,
-			).show()
+			)
 		}
 	}
 
@@ -224,11 +224,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 			confirmLabel = context.getString(R.string.sign_in),
 		) {
 			scrobblerAuthHelper.startAuth(context, service).onFailure {
-				Snackbar.make(
-					requireView(),
-					it.getDisplayMessage(resources),
-					Snackbar.LENGTH_LONG,
-				).show()
+				showSnackbarSafely(it.getDisplayMessage(resources))
 			}
 		}
 	}

@@ -4,6 +4,7 @@
 
 - Chapter upload dates now appear on sources that only show them when logged out (like MangaGeko): when a refresh comes back dateless while you're signed in, the chapter list is fetched once more without your login cookies and only the dates are merged. You stay signed in, and it can be turned off per source in source settings.
 - In-app update no longer gets stuck on the downloading screen: the APK downloads directly with real progress, resumes after an interruption, times out instead of spinning forever on a stalled connection, and any failure is shown with a retry and a Download from GitHub fallback.
+- Fixed a crash when auto-track queueing finished after leaving the Services screen: confirmation messages are now dropped safely if the screen is gone.
 
 ## 0.1.11 (2026-12-29)
 

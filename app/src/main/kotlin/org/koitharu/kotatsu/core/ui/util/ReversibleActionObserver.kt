@@ -10,6 +10,7 @@ class ReversibleActionObserver(
 ) : FlowCollector<ReversibleAction> {
 
 	override suspend fun emit(value: ReversibleAction) {
+		if (!snackbarHost.isAttachedToWindow) return
 		val handle = value.handle
 		val length = if (handle == null) Snackbar.LENGTH_SHORT else Snackbar.LENGTH_LONG
 		val text = if (value.formatArgs.isEmpty()) {
@@ -17,11 +18,11 @@ class ReversibleActionObserver(
 		} else {
 			snackbarHost.context.getString(value.stringResId, *value.formatArgs.toTypedArray())
 		}
-		val snackbar = Snackbar.make(snackbarHost, text, length)
+		val snackbar = runCatching { Snackbar.make(snackbarHost, text, length) }.getOrNull() ?: return
 		snackbar.anchorAboveNav()
 		if (handle != null) {
 			snackbar.setAction(R.string.undo) { handle.reverseAsync() }
 		}
-		snackbar.show()
+		runCatching { snackbar.show() }
 	}
 }

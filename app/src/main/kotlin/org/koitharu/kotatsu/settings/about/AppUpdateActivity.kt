@@ -26,6 +26,7 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.nav.AppRouter
 import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
+import org.koitharu.kotatsu.core.ui.util.showSnackbarSafely
 import org.koitharu.kotatsu.core.util.FileSize
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
@@ -179,7 +180,7 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 	private fun openInBrowser() {
 		val latestVersion = viewModel.nextVersion.value ?: return
 		if (!router.openExternalBrowser(latestVersion.url, getString(R.string.open_in_browser))) {
-			Snackbar.make(viewBinding.composeView, R.string.operation_not_supported, Snackbar.LENGTH_SHORT).show()
+			viewBinding.composeView.showSnackbarSafely(getString(R.string.operation_not_supported), Snackbar.LENGTH_SHORT)
 		}
 	}
 

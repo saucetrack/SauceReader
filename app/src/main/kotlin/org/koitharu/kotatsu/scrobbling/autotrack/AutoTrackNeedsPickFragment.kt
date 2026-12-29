@@ -39,7 +39,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
-import com.google.android.material.snackbar.Snackbar
+import org.koitharu.kotatsu.core.ui.util.showSnackbarSafely
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -93,11 +93,7 @@ class AutoTrackNeedsPickFragment : BaseComposeSettingsFragment(R.string.auto_tra
 				}
 				LaunchedEffect(Unit) {
 					viewModel.onError.collect { error ->
-						Snackbar.make(
-							this@apply,
-							error.getDisplayMessage(resources),
-							Snackbar.LENGTH_LONG,
-						).show()
+						this@apply.showSnackbarSafely(error.getDisplayMessage(resources))
 					}
 				}
 				NeedsPickScreen(

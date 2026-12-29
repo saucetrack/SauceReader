@@ -23,7 +23,10 @@ class SnackbarErrorObserver(
 	) : this(host, fragment, null, null)
 
 	override suspend fun emit(value: Throwable) {
-		val snackbar = Snackbar.make(host, value.getDisplayMessage(host.context.resources), Snackbar.LENGTH_SHORT)
+		if (!host.isAttachedToWindow) return
+		val snackbar = runCatching {
+			Snackbar.make(host, value.getDisplayMessage(host.context.resources), Snackbar.LENGTH_SHORT)
+		}.getOrNull() ?: return
 		snackbar.anchorAboveNav()
 		if (canResolve(value)) {
 			snackbar.setAction(ExceptionResolver.getResolveStringId(value)) {
@@ -34,6 +37,6 @@ class SnackbarErrorObserver(
 			snackbar.addCopyErrorAction(value)
 		}
 		host.hapticFeedback(HapticEffect.REJECT)
-		snackbar.show()
+		runCatching { snackbar.show() }
 	}
 }
