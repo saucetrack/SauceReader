@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/saucetrack/SauceReader/releases/download/v0.1.3/SauceReader-v0.1.3.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
+  <a href="https://github.com/saucetrack/SauceReader/releases/download/v0.1.4/SauceReader-v0.1.4.apk"><img src="assets/badge-download-apk.svg" alt="Download APK" height="80" /></a>
   <a href="https://f-droid.org/packages/org.haziffe.dropsauce/"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80" /></a>
 </p>
 
