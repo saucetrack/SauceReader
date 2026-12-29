@@ -1454,9 +1454,12 @@
     <string name="auto_track_reason_not_found">No confident match found</string>
     <string name="auto_track_reason_duplicate">Already linked to another library title</string>
     <string name="auto_track_reason_failed">Auto-track could not finish</string>
+    <string name="auto_track_missing_on">Missing on %1$s</string>
+    <string name="auto_track_track_on">Track on %1$s</string>
     <string name="auto_track_pick_candidate">Tap the right entry to track it:</string>
     <string name="auto_track_no_candidates">No candidates saved. Search manually to pick the right entry.</string>
     <string name="auto_track_search_manually">Search manually</string>
+    <string name="auto_track_search_manually_on">Search on %1$s manually</string>
     <string name="auto_track_dismiss">Dismiss</string>
     <string name="auto_track_chapters">%1$d chapters</string>
     <string name="auto_track_match_percent">%1$d%% match</string>

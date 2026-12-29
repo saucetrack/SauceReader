@@ -258,7 +258,11 @@ internal fun ScrobblerLabel(scrobbler: ScrobblerService, modifier: Modifier = Mo
 			// Not painterResource: tracker logos may be raster/inset drawables it can't load.
 			painter = rememberAnyDrawablePainter(scrobbler.iconResId),
 			contentDescription = null,
-			tint = Color.Unspecified,
+			tint = if (scrobbler.isBitmapIcon) {
+				Color.Unspecified
+			} else {
+				MaterialTheme.colorScheme.onSurfaceVariant
+			},
 			modifier = Modifier.size(16.dp),
 		)
 		Text(

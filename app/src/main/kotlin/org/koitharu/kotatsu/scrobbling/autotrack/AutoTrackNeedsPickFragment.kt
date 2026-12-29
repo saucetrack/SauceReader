@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +17,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -56,6 +61,7 @@ import org.koitharu.kotatsu.core.parser.MangaDataRepository
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.history.data.HistoryRepository
+import org.koitharu.kotatsu.main.ui.nav.rememberAnyDrawablePainter
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackCandidate
@@ -141,11 +147,102 @@ private fun NeedsPickScreen(
 		}
 		return
 	}
+	// Group by tracker first: the same comic can be missing on more than one service, and
+	// each row must make that destination unmistakable before the user taps a candidate.
+	val trackerOrder = listOf(
+		ScrobblerService.SAUCETRACK,
+		ScrobblerService.MANGAUPDATES,
+		ScrobblerService.MAL,
+	)
+	val groupedItems = items.groupBy { item ->
+		trackerOrder.find { it.id == item.service }
+	}
 	LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)) {
-		items(items, key = { it.mangaId to it.service }) { item ->
-			NeedsPickRow(item, imageLoader, onPickCandidate, onSearchManually, onDismiss)
-			Spacer(Modifier.height(12.dp))
+		trackerOrder.forEach { service ->
+			val serviceItems = groupedItems[service].orEmpty()
+			if (serviceItems.isNotEmpty()) {
+				item(key = "tracker-${service.id}") {
+					TrackerGroupHeader(service, serviceItems.size)
+					Spacer(Modifier.height(10.dp))
+				}
+				items(serviceItems, key = { it.mangaId to it.service }) { item ->
+					NeedsPickRow(item, imageLoader, onPickCandidate, onSearchManually, onDismiss)
+					Spacer(Modifier.height(12.dp))
+				}
+			}
 		}
+		// Defensive fallback for a stale/unknown service id in saved state.
+		val unknownItems = groupedItems[null].orEmpty()
+		if (unknownItems.isNotEmpty()) {
+			item(key = "tracker-unknown") {
+				TrackerGroupHeader(null, unknownItems.size)
+				Spacer(Modifier.height(10.dp))
+			}
+			items(unknownItems, key = { it.mangaId to it.service }) { item ->
+				NeedsPickRow(item, imageLoader, onPickCandidate, onSearchManually, onDismiss)
+				Spacer(Modifier.height(12.dp))
+			}
+		}
+	}
+}
+
+@Composable
+private fun TrackerGroupHeader(service: ScrobblerService?, count: Int) {
+	Row(
+		modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		TrackerIcon(service, Modifier.size(24.dp))
+		Spacer(Modifier.width(10.dp))
+		Text(
+			text = stringResource(
+				R.string.auto_track_missing_on,
+				service?.let { stringResource(it.titleResId) } ?: stringResource(R.string.unknown),
+			),
+			style = MaterialTheme.typography.titleMedium,
+			modifier = Modifier.weight(1f),
+		)
+		Text(
+			text = count.toString(),
+			style = MaterialTheme.typography.labelLarge,
+			color = MaterialTheme.colorScheme.onSurfaceVariant,
+		)
+	}
+}
+
+@Composable
+private fun TrackerIcon(service: ScrobblerService?, modifier: Modifier = Modifier) {
+	Icon(
+		painter = rememberAnyDrawablePainter(service?.iconResId ?: R.drawable.ic_sync),
+		contentDescription = null,
+		// Full-colour bitmap logos (SauceTracker) must never be tinted into a silhouette.
+		tint = if (service?.isBitmapIcon == true) {
+			Color.Unspecified
+		} else {
+			MaterialTheme.colorScheme.onSurfaceVariant
+		},
+		modifier = modifier,
+	)
+}
+
+@Composable
+private fun TrackerBadge(service: ScrobblerService?) {
+	Row(
+		modifier = Modifier
+			.clip(RoundedCornerShape(999.dp))
+			.background(MaterialTheme.colorScheme.primaryContainer)
+			.padding(horizontal = 10.dp, vertical = 5.dp),
+		verticalAlignment = Alignment.CenterVertically,
+	) {
+		TrackerIcon(service, Modifier.size(18.dp))
+		Spacer(Modifier.width(7.dp))
+		Text(
+			text = service?.let { stringResource(it.titleResId) }
+				?: stringResource(R.string.unknown),
+			style = MaterialTheme.typography.labelLarge,
+			color = MaterialTheme.colorScheme.onPrimaryContainer,
+			maxLines = 1,
+		)
 	}
 }
 
@@ -180,24 +277,37 @@ private fun NeedsPickRow(
 						maxLines = 2,
 						overflow = TextOverflow.Ellipsis,
 					)
+					Spacer(Modifier.height(6.dp))
+					TrackerBadge(service)
+					Spacer(Modifier.height(6.dp))
 					Text(
-						text = listOfNotNull(
-							service?.let { stringResource(it.titleResId) },
-							stringResource(
-								when (item.reason) {
-									AutoTrackItem.Reason.AMBIGUOUS -> R.string.auto_track_reason_ambiguous
-									AutoTrackItem.Reason.DUPLICATE -> R.string.auto_track_reason_duplicate
-									AutoTrackItem.Reason.FAILED -> R.string.auto_track_reason_failed
-									else -> R.string.auto_track_reason_not_found
-								},
-							),
-						).joinToString(" · "),
+						text = stringResource(
+							when (item.reason) {
+								AutoTrackItem.Reason.AMBIGUOUS -> R.string.auto_track_reason_ambiguous
+								AutoTrackItem.Reason.DUPLICATE -> R.string.auto_track_reason_duplicate
+								AutoTrackItem.Reason.FAILED -> R.string.auto_track_reason_failed
+								else -> R.string.auto_track_reason_not_found
+							},
+						),
 						style = MaterialTheme.typography.bodySmall,
 						color = MaterialTheme.colorScheme.onSurfaceVariant,
 					)
 				}
 			}
 			if (expanded) {
+				Spacer(Modifier.height(12.dp))
+				Row(verticalAlignment = Alignment.CenterVertically) {
+					TrackerIcon(service, Modifier.size(22.dp))
+					Spacer(Modifier.width(8.dp))
+					Text(
+						text = stringResource(
+							R.string.auto_track_track_on,
+							service?.let { stringResource(it.titleResId) }
+								?: stringResource(R.string.unknown),
+						),
+						style = MaterialTheme.typography.titleSmall,
+					)
+				}
 				Spacer(Modifier.height(8.dp))
 				if (item.candidates.isEmpty()) {
 					Text(
@@ -215,7 +325,16 @@ private fun NeedsPickRow(
 				}
 				Row(modifier = Modifier.fillMaxWidth()) {
 					Button(onClick = { onSearchManually(item) }) {
-						Text(stringResource(R.string.auto_track_search_manually))
+						Text(
+							if (service != null) {
+								stringResource(
+									R.string.auto_track_search_manually_on,
+									stringResource(service.titleResId),
+								)
+							} else {
+								stringResource(R.string.auto_track_search_manually)
+							},
+						)
 					}
 					Spacer(Modifier.width(8.dp))
 					TextButton(onClick = { onDismiss(item) }) {

@@ -405,17 +405,18 @@ private fun ServicesScreen(
 					}
 				}
 				Spacer(Modifier.height(8.dp).fillMaxWidth())
+				// Canonical icon/title/tint metadata lives on ScrobblerService; do not duplicate
+				// drawable choices here, or bitmap logos can drift and get tinted into silhouettes.
 				val services = listOf(
-					ScrobblerService.SAUCETRACK to R.drawable.sauce_icon,
-					ScrobblerService.MANGAUPDATES to R.drawable.ic_mangaupdates,
-					ScrobblerService.MAL to R.drawable.ic_mal,
+					ScrobblerService.SAUCETRACK,
+					ScrobblerService.MANGAUPDATES,
+					ScrobblerService.MAL,
 				)
 				SettingsGroup(title = stringResource(R.string.auto_track_on_favourite)) {
-					services.forEach { (svc, icon) ->
+					services.forEach { svc ->
 						item { pos ->
 							AutoTrackSwitch(
 								service = svc,
-								icon = icon,
 								connected = svc in connectedServices,
 								shape = pos.shape,
 								onQueueExisting = { onQueueExisting(svc) },
@@ -446,12 +447,12 @@ private fun ServicesScreen(
 				}
 				Spacer(Modifier.height(8.dp).fillMaxWidth())
 				SettingsGroup {
-					services.forEach { (svc, icon) ->
+					services.forEach { svc ->
 						item { pos ->
 							ActionSettingsItem(
 								title = stringResource(svc.titleResId),
 								subtitle = scrobblerSummaries[svc],
-								icon = icon,
+								icon = svc.iconResId,
 								tintIcon = !svc.isBitmapIcon,
 								shape = pos.shape,
 								onClick = { onScrobblerClick(svc) },
@@ -521,7 +522,6 @@ private fun DiscordSettings(
 @Composable
 private fun AutoTrackSwitch(
 	service: ScrobblerService,
-	icon: Int,
 	connected: Boolean,
 	shape: Shape,
 	onQueueExisting: () -> Unit,
@@ -579,7 +579,9 @@ private fun AutoTrackSwitch(
 				enabled = false
 			}
 		},
-		icon = icon,
+		icon = service.iconResId,
+		// SauceTracker's full-colour bitmap must not be tinted (grey-square bug in 0.1.8).
+		tintIcon = !service.isBitmapIcon,
 		shape = shape,
 		enabled = connected,
 	)

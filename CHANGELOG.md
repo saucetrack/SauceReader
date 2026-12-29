@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed the SauceTracker icon in auto-track settings showing as a grey square, and made Needs your pick group entries by tracker with a clear tracker badge and "Track on …" heading on every row.
+
 ## 0.1.8 (2026-12-29)
 
 - Auto-track when added to favourites: opt in per tracker in Settings > Services > Tracking. Confident matches track in the background one at a time; ambiguous or unmatched comics wait in Needs your pick instead of being guessed. Removing from favourites never untracks. Enabling a tracker asks whether to also queue existing favourites, and Track existing favourites now does it any time later.
