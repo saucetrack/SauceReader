@@ -55,6 +55,13 @@ class MihonFilterViewModel @AssistedInject constructor(
 		loadedFlow.value = true
 	}
 
+	val savedFilters = filter.savedFilters
+
+	fun applySavedFilter(preset: org.koitharu.kotatsu.filter.data.PersistableFilter) {
+		filter.applySavedFilter(preset)
+		load(resetExpanded = false)
+	}
+
 	fun reset() {
 		filter.clearSavedFilter()
 		load(resetExpanded = true)
@@ -220,7 +227,7 @@ class MihonFilterViewModel @AssistedInject constructor(
 				return@forEachIndexed
 			}
 			when (f) {
-				is Filter.Sort -> if (f.state != null) expandedPaths.add(path)
+				is Filter.Sort -> expandedPaths.add(path) // Sort by options visible immediately, like Komikku
 				is Filter.Group<*> -> {
 					val children = f.state.filterIsInstance<Filter<*>>()
 					if (activeCount(children, path) > 0) {
@@ -269,8 +276,10 @@ class MihonFilterViewModel @AssistedInject constructor(
 		return false
 	}
 
-	private fun shouldHideFilter(filter: Filter<*>, path: String): Boolean =
-		filter is Filter.Sort || path == sortPath
+	// SauceReader (Komikku-style): the source's own Sort control belongs in the filter
+	// sheet (New / Updated / Popular Daily-Weekly-Monthly / Rating / Title...), not hidden
+	// behind a separate sort picker. Nothing in the FilterList is hidden.
+	private fun shouldHideFilter(filter: Filter<*>, path: String): Boolean = false
 
 	private fun MutableList<MihonFilterItem>.removeLeadingSeparators() {
 		while (firstOrNull() is MihonFilterItem.Separator) {

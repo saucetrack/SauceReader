@@ -4,7 +4,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,8 +71,32 @@ class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
 				val items by viewModel.items.collectAsState()
 				val isLoading by viewModel.isLoading.collectAsState()
 				val isEmpty by viewModel.isEmptyState.collectAsState()
+				val saved by viewModel.savedFilters.collectAsState()
 				val density = LocalDensity.current
-				MihonFilterContent(
+				Column {
+					if (saved.availableItems.isNotEmpty()) {
+						Text(
+							text = "Saved Searches",
+							style = MaterialTheme.typography.titleSmall,
+							modifier = Modifier.padding(start = 16.dp, top = 8.dp),
+						)
+						Row(
+							modifier = Modifier
+								.fillMaxWidth()
+								.horizontalScroll(rememberScrollState())
+								.padding(horizontal = 16.dp, vertical = 8.dp),
+							horizontalArrangement = Arrangement.spacedBy(8.dp),
+						) {
+							saved.availableItems.forEach { preset ->
+								FilterChip(
+									selected = preset in saved.selectedItems,
+									onClick = { viewModel.applySavedFilter(preset) },
+									label = { Text(preset.name) },
+								)
+							}
+						}
+					}
+					MihonFilterContent(
 					items = items,
 					isLoading = isLoading,
 					isEmpty = isEmpty,
@@ -73,8 +109,9 @@ class MihonFilterSheetFragment : PinnedButtonsSheet<SheetFilterMihonBinding>() {
 						)
 					},
 					onContentHeight = ::onContentHeightChanged,
-					onScrolledDown = ::onScrolledDownChanged,
-				)
+						onScrolledDown = ::onScrolledDownChanged,
+					)
+				}
 			}
 		}
 		setUpButtons(FilterCoordinator.require(this), binding.buttonSave, binding.buttonReset, onReset = viewModel::reset)
