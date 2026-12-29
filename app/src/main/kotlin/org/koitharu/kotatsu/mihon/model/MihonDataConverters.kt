@@ -169,12 +169,48 @@ private fun resolveUrl(baseUrl: String?, value: String?): String? {
 }
 
 /**
- * Some extensions report chapter upload dates in epoch seconds instead of millis.
- * Normalize anything before 2001 in millis (i.e. a plausible seconds value) to millis;
- * 0/negative stays 0 (unknown, hidden in UI).
+ * Extensions are supposed to report chapter upload dates in epoch millis, but some
+ * multi-scanlator aggregators report seconds, micros or nanos, and some report a
+ * placeholder far in the future. Detect the unit by magnitude: the first conversion
+ * landing in a plausible window (2000-01-01 .. now + 1 day for time zones) wins.
+ * Anything else is unknown (0, hidden in UI) rather than a wrong date.
  */
-fun normalizeUploadDate(raw: Long): Long = when {
-	raw <= 0L -> 0L
-	raw < 1_000_000_000_000L -> raw * 1000L
-	else -> raw
+/**
+ * Date to backfill a fresh chapter whose source date is missing/implausible, from the
+ * stored copy. Matches by chapter URL first (per-scanlator versions have distinct
+ * URLs), then scanlator + chapter number, then chapter number alone when unambiguous
+ * (single-scanlator sources like MangaGeko whose chapter URLs changed between
+ * extension versions). Only plausible stored dates are returned.
+ */
+fun storedChapterDate(
+	stored: List<MangaChapter>,
+	url: String,
+	scanlator: String?,
+	number: Float,
+	nowMillis: Long = System.currentTimeMillis(),
+): Long {
+	val dated = stored.mapNotNull { chapter ->
+		normalizeUploadDate(chapter.uploadDate, nowMillis).takeIf { it > 0L }?.let { chapter to it }
+	}
+	dated.firstOrNull { it.first.url == url }?.let { return it.second }
+	if (number <= 0f) return 0L
+	val sameNumber = dated.filter { it.first.number == number }
+	sameNumber.firstOrNull {
+		val storedScanlator = it.first.scanlator ?: it.first.branch
+		!scanlator.isNullOrBlank() && storedScanlator.equals(scanlator, ignoreCase = true)
+	}?.let { return it.second }
+	return sameNumber.singleOrNull()?.second ?: 0L
+}
+
+fun normalizeUploadDate(raw: Long, nowMillis: Long = System.currentTimeMillis()): Long {
+	if (raw <= 0L) return 0L
+	val earliest = 946_684_800_000L // 2000-01-01T00:00:00Z
+	val latest = nowMillis + 86_400_000L
+	val candidates = listOf(
+		raw, // millis
+		if (raw <= Long.MAX_VALUE / 1000L) raw * 1000L else Long.MAX_VALUE, // seconds
+		raw / 1000L, // micros
+		raw / 1_000_000L, // nanos
+	)
+	return candidates.firstOrNull { it in earliest..latest } ?: 0L
 }

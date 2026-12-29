@@ -39,6 +39,7 @@ import org.koitharu.kotatsu.explore.domain.RecoverMangaUseCase
 import org.koitharu.kotatsu.local.data.LocalMangaRepository
 import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
+import org.koitharu.kotatsu.mihon.model.normalizeUploadDate
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.exception.NotFoundException
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -173,12 +174,15 @@ class DetailsLoadUseCase @Inject constructor(
 	) = coroutineScope {
 		// Skip the background refresh entirely if details were fetched recently enough
 		// (either by opening this screen or by the new-chapters tracker) — the DB copy is fresh.
-		// A stored copy whose chapters have no upload dates at all (e.g. restored from a
-		// backup) is not treated as fresh for long: refresh so source-provided dates land.
+		// A stored copy whose chapters have no plausible upload dates at all (e.g.
+		// restored from a backup, or dates erased by an older refresh) is never
+		// treated as fresh: opening the story refreshes in the background so
+		// source-provided dates (today/yesterday/date) land. The stored copy is
+		// still emitted first, so the screen stays instant.
 		val storedAgeMs = System.currentTimeMillis() - mangaDataRepository.getDetailsUpdatedAt(manga.id)
-		val storedHasDates = manga.chapters.orEmpty().any { it.uploadDate > 0L }
+		val storedHasDates = manga.chapters.orEmpty().any { normalizeUploadDate(it.uploadDate) > 0L }
 		if (!force && !manga.chapters.isNullOrEmpty() && (
-				(storedAgeMs < DETAILS_FRESHNESS_MS && (storedHasDates || storedAgeMs < DATELESS_REFRESH_MS)) ||
+				(storedAgeMs < DETAILS_FRESHNESS_MS && storedHasDates) ||
 					canUseStored?.invoke(manga) == true
 				)
 		) {
@@ -330,7 +334,6 @@ class DetailsLoadUseCase @Inject constructor(
 		val HTML_TAG = Regex("</?[a-zA-Z][a-zA-Z0-9]*(\\s[^>]*)?/?>")
 		// Don't auto-refresh details more often than this; pull-to-refresh always bypasses
 		val DETAILS_FRESHNESS_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(12)
-		val DATELESS_REFRESH_MS = java.util.concurrent.TimeUnit.HOURS.toMillis(1)
 	}
 
 	private fun Spanned.filterSpans(): Spanned {

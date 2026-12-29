@@ -33,6 +33,8 @@ import org.koitharu.kotatsu.core.util.MultiMutex
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.prefs.SourceSettings
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
+import org.koitharu.kotatsu.mihon.model.normalizeUploadDate
+import org.koitharu.kotatsu.mihon.model.storedChapterDate
 import org.koitharu.kotatsu.mihon.model.toManga
 import org.koitharu.kotatsu.mihon.model.toMangaChapter
 import org.koitharu.kotatsu.mihon.model.toMangaPage
@@ -269,19 +271,26 @@ class MihonMangaRepository(
 		// For the number itself,
 		// derive it from the chapter name via ChapterRecognition when the extension left it unset
 		// (chapter_number < 0), instead of inventing a sequential index.
-		val storedDatesByUrl = manga.chapters.orEmpty()
-			.filter { it.uploadDate > 0L }
-			.associate { it.url to it.uploadDate }
+		val storedChapters = manga.chapters.orEmpty()
 		val chapters = normalizeMihonChapterOrder(uniqueChapters)
 			.map { sChapter ->
-				if (sChapter.date_upload <= 0L) {
-					storedDatesByUrl[sChapter.url]?.let { sChapter.date_upload = it }
-				}
 				val number = ChapterRecognition.parseChapterNumber(
 					mangaTitle = mangaTitle,
 					chapterName = sChapter.name,
 					chapterNumber = sChapter.chapter_number.toDouble(),
 				).toFloat()
+				// A refresh must never erase a known date: if the source now reports
+				// no date (or an implausible placeholder), backfill from the stored
+				// copy, matched per scanlator where possible.
+				if (normalizeUploadDate(sChapter.date_upload) <= 0L) {
+					val storedDate = storedChapterDate(
+						stored = storedChapters,
+						url = sChapter.url,
+						scanlator = sChapter.scanlator,
+						number = number,
+					)
+					if (storedDate > 0L) sChapter.date_upload = storedDate
+				}
 				sChapter.toMangaChapter(source, number)
 			}
 

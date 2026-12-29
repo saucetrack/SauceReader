@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Chapter upload dates: wrong-unit (seconds/micros/nanos) and future placeholder dates from multi-scanlator sources are normalized or hidden instead of showing a wrong date.
+- Smart search chapter counts no longer sum every scanlator version: counts are unique chapters in the best scanlator stream, so ranking and display reflect the real chapter count.
+
 ## 0.1.9 (2026-12-29)
 
 - Fixed the SauceTracker icon in auto-track settings showing as a grey square. Needs your pick now shows one row per comic with tracker names lined up for the trackers still missing it; tapping opens the multi-tracker sheet with saved candidates, and linked trackers clear from the row on Done.

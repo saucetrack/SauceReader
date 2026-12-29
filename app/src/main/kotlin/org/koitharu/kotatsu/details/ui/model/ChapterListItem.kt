@@ -5,6 +5,7 @@ import android.text.format.DateUtils
 import org.jsoup.internal.StringUtil.StringJoiner
 import org.koitharu.kotatsu.core.model.getLocalizedTitle
 import org.koitharu.kotatsu.list.ui.model.ListModel
+import org.koitharu.kotatsu.mihon.model.normalizeUploadDate
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import kotlin.experimental.and
 
@@ -27,13 +28,10 @@ data class ChapterListItem(
 		private set
 		get() {
 			if (field != null) return field
-			if (chapter.uploadDate <= 0L) return null
-			// Stored copies may carry epoch-seconds dates from some extensions.
-			val uploadMillis = if (chapter.uploadDate < 1_000_000_000_000L) {
-				chapter.uploadDate * 1000L
-			} else {
-				chapter.uploadDate
-			}
+			// Stored copies may carry wrong-unit or future placeholder dates from
+			// some extensions; normalize and hide anything implausible.
+			val uploadMillis = normalizeUploadDate(chapter.uploadDate)
+			if (uploadMillis <= 0L) return null
 			field = DateUtils.getRelativeTimeSpanString(
 				uploadMillis,
 				System.currentTimeMillis(),

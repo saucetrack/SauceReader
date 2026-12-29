@@ -1,7 +1,9 @@
 package org.koitharu.kotatsu.search.domain
 
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.parsers.model.MangaChapter
 import java.text.Normalizer
+import kotlin.math.roundToLong
 
 /** One copy of a story on one source, with what we know about its completeness/health. */
 data class SmartSearchCopy(
@@ -24,6 +26,31 @@ data class SmartSearchGroup(
 }
 
 object SmartSearch {
+
+	/**
+	 * How complete a copy is, without scanlator inflation: multi-scanlator sources
+	 * list every chapter once per scanlator (Nano Machine: 2429 entries for ~344
+	 * chapters). Count unique chapter numbers within the best single
+	 * branch/scanlator stream instead of the raw list length.
+	 */
+	fun uniqueChapterCount(chapters: List<MangaChapter>?): Int? {
+		if (chapters.isNullOrEmpty()) return null
+		val bestStream = chapters
+			.groupBy { it.branch ?: it.scanlator ?: "" }
+			.values
+			.maxOf { stream ->
+				val numbered = stream
+					.filter { it.number > 0f }
+					.distinctBy { (it.number * 1000f).roundToLong() }
+					.size
+				val unnumbered = stream
+					.filter { it.number <= 0f }
+					.distinctBy { it.url.ifBlank { it.title.orEmpty() } }
+					.size
+				numbered + unnumbered
+			}
+		return bestStream.takeIf { it > 0 }
+	}
 
 	fun normalizeTitle(title: String): String {
 		val decomposed = Normalizer.normalize(title, Normalizer.Form.NFD)

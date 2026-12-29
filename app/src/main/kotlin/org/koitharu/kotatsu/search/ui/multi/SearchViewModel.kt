@@ -372,7 +372,7 @@ class SearchViewModel @Inject constructor(
 			if (item.id in cacheFlow.value.chapterCounts) continue
 			val count = runCatchingCancellable {
 				withTimeoutOrNull(10_000L) {
-					mangaRepositoryFactory.create(item.source).getDetails(item.manga).chapters?.size
+					SmartSearch.uniqueChapterCount(mangaRepositoryFactory.create(item.source).getDetails(item.manga).chapters)
 				}
 			}.getOrNull()
 			if (!isCurrent()) return
@@ -486,7 +486,7 @@ class SearchViewModel @Inject constructor(
 					section.list.map { item ->
 						SmartSearchCopy(
 							item = item,
-							chapterCount = chapterCounts[item.id] ?: item.manga.chapters?.size?.takeIf { it > 0 },
+							chapterCount = chapterCounts[item.id] ?: SmartSearch.uniqueChapterCount(item.manga.chapters),
 							isUnhealthy = section.source.name in unhealthySourceNames ||
 								section.source.name in failedRemoteSources,
 							isPinnedSource = section.source.name in pinnedSourceNames,
