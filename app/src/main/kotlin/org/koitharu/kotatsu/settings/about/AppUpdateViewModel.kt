@@ -1,47 +1,56 @@
 package org.koitharu.kotatsu.settings.about
 
-import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.os.Environment
-import androidx.core.net.toUri
+import androidx.core.content.FileProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.isActive
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.koitharu.kotatsu.BuildConfig
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.github.AppUpdateRepository
+import org.koitharu.kotatsu.core.github.AppVersion
+import org.koitharu.kotatsu.core.network.BaseHttpClient
 import org.koitharu.kotatsu.core.ui.BaseViewModel
 import org.koitharu.kotatsu.core.util.ext.MutableEventFlow
 import org.koitharu.kotatsu.core.util.ext.call
 import org.koitharu.kotatsu.list.ui.model.ErrorState
 import org.koitharu.kotatsu.list.ui.model.toErrorState
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import javax.inject.Provider
 
 @HiltViewModel
 class AppUpdateViewModel @Inject constructor(
 	private val repository: AppUpdateRepository,
-	@ApplicationContext context: Context,
+	@BaseHttpClient private val okHttpProvider: Provider<OkHttpClient>,
+	@ApplicationContext private val context: Context,
 ) : BaseViewModel() {
 
 	val nextVersion = repository.observeAvailableUpdate()
 	val fetchError = MutableStateFlow<ErrorState?>(null)
 	val isDownloading = MutableStateFlow(false)
 	val downloadProgress = MutableStateFlow(-1f)
-	val downloadState = MutableStateFlow(DownloadManager.STATUS_PENDING)
+
+	/** Human-readable download failure; the dock shows it with retry + GitHub fallback. */
+	val downloadError = MutableStateFlow<String?>(null)
 	val installIntent = MutableStateFlow<Intent?>(null)
 	val onDownloadDone = MutableEventFlow<Intent>()
 
-	private val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-	private val appName = context.getString(R.string.app_name)
-	@Volatile
-	private var currentDownloadId: Long? = null
 	private var downloadJob: Job? = null
+
+	@Volatile
+	private var currentCall: Call? = null
 
 	init {
 		if (nextVersion.value == null) {
@@ -60,107 +69,125 @@ class AppUpdateViewModel @Inject constructor(
 		}
 	}
 
+	/**
+	 * Downloads the APK directly instead of through Android's DownloadManager.
+	 * DownloadManager could sit in PENDING/PAUSED indefinitely (queued behind other
+	 * downloads, waiting on a network policy, or a same-named file already in the
+	 * public Downloads folder from an earlier attempt) while the screen showed an
+	 * indeterminate spinner with no reason and no way out but cancel. A direct
+	 * download reports real progress, resumes a partial file, times out on a stall,
+	 * verifies the size, and surfaces any failure with a retry.
+	 */
 	fun startDownload() {
 		if (isDownloading.value) return
 		val version = nextVersion.value ?: return
 		downloadJob?.cancel()
-		downloadJob = launchLoadingJob(Dispatchers.Default) {
-			val url = version.apkUrl.toUri()
-			val request = DownloadManager.Request(url)
-				.setTitle("$appName v${version.name}")
-				.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, url.lastPathSegment)
-				.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-				.setMimeType("application/vnd.android.package-archive")
+		downloadJob = launchLoadingJob(Dispatchers.IO) {
 			isDownloading.value = true
-			downloadProgress.value = -1f
-			downloadState.value = DownloadManager.STATUS_PENDING
+			downloadError.value = null
 			installIntent.value = null
 			try {
-				val downloadId = downloadManager.enqueue(request)
-				currentDownloadId = downloadId
-				observeDownload(downloadId)
+				val apk = downloadApk(version)
+				val intent = buildInstallIntent(apk)
+				installIntent.value = intent
+				downloadProgress.value = 1f
+				onDownloadDone.call(intent)
+			} catch (e: CancellationException) {
+				throw e
+			} catch (e: Exception) {
+				downloadError.value = e.message?.takeIf { it.isNotBlank() }
+					?: context.getString(R.string.error_occurred)
 			} finally {
+				currentCall = null
 				isDownloading.value = false
 			}
 		}
 	}
 
 	fun cancelDownload() {
-		val id = currentDownloadId
-		currentDownloadId = null
+		currentCall?.cancel()
 		downloadJob?.cancel()
 		downloadJob = null
-		if (id != null) {
-			downloadManager.remove(id)
-		}
 		isDownloading.value = false
 		downloadProgress.value = -1f
-		downloadState.value = DownloadManager.STATUS_PENDING
+		downloadError.value = null
 		installIntent.value = null
 	}
 
-	fun onDownloadComplete(intent: Intent) {
-		val downloadId = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, 0L)
-		if (downloadId == 0L || downloadId != currentDownloadId) {
-			return
+	private fun downloadApk(version: AppVersion): File {
+		val directory = File(context.cacheDir, "app_update").apply { mkdirs() }
+		val destination = File(directory, "SauceReader-v${version.name}.apk")
+		if (version.apkSize > 0L && destination.length() == version.apkSize) {
+			return destination
 		}
-		launchLoadingJob(Dispatchers.Default) {
-			finishDownload(downloadId)
+		// A partial file from an earlier attempt resumes; anything oversized restarts.
+		var existing = destination.length()
+		if (version.apkSize > 0L && existing > version.apkSize) {
+			destination.delete()
+			existing = 0L
 		}
-	}
-
-	private fun finishDownload(downloadId: Long) {
-		if (downloadId != currentDownloadId || installIntent.value != null) {
-			return
+		downloadProgress.value = if (version.apkSize > 0L && existing > 0L) {
+			(existing.toFloat() / version.apkSize).coerceIn(0f, 1f)
+		} else {
+			-1f
 		}
-		val uri = downloadManager.getUriForDownloadedFile(downloadId) ?: return
-		val mimeType = downloadManager.getMimeTypeForDownloadedFile(downloadId)
-			?: "application/vnd.android.package-archive"
-		@Suppress("DEPRECATION")
-		val installerIntent = Intent(Intent.ACTION_INSTALL_PACKAGE)
-		installerIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-		installerIntent.setDataAndType(uri, mimeType)
-		installerIntent.putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
-		installIntent.value = installerIntent
-		isDownloading.value = false
-		onDownloadDone.call(installerIntent)
-	}
-
-	private suspend fun observeDownload(id: Long) {
-		val query = DownloadManager.Query()
-		query.setFilterById(id)
-		while (currentCoroutineContext().isActive) {
-			val done = downloadManager.query(query).use { cursor ->
-				if (!cursor.moveToFirst()) {
-					// Download removed externally (e.g. cancelled from the system notification).
-					if (currentDownloadId == id) currentDownloadId = null
-					true
-				} else {
-					val bytesDownloaded = cursor.getLong(
-						cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
-					)
-					val bytesTotal = cursor.getLong(
-						cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES),
-					)
-					downloadProgress.value = if (bytesTotal > 0L) {
-						(bytesDownloaded.toFloat() / bytesTotal).coerceIn(0f, 1f)
-					} else {
-						-1f
-					}
-					val state = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
-					downloadState.value = state
-					when (state) {
-						DownloadManager.STATUS_SUCCESSFUL -> {
-							finishDownload(id)
-							true
+		val request = Request.Builder()
+			.url(version.apkUrl)
+			.header("User-Agent", "SauceReader/${BuildConfig.VERSION_NAME} (Android)")
+			.apply {
+				if (existing > 0L) header("Range", "bytes=$existing-")
+			}
+			.build()
+		// A stalled connection must fail visibly instead of spinning forever:
+		// 30s without bytes aborts, and the partial file stays for resume.
+		val client = okHttpProvider.get().newBuilder()
+			.readTimeout(30, TimeUnit.SECONDS)
+			.callTimeout(10, TimeUnit.MINUTES)
+			.build()
+		val call = client.newCall(request)
+		currentCall = call
+		call.execute().use { response ->
+			if (!response.isSuccessful) {
+				throw IOException("Download failed (HTTP ${response.code})")
+			}
+			val append = existing > 0L && response.code == 206
+			if (!append) existing = 0L
+			val total = when {
+				version.apkSize > 0L -> version.apkSize
+				response.body.contentLength() > 0L -> existing + response.body.contentLength()
+				else -> -1L
+			}
+			var downloaded = existing
+			response.body.byteStream().use { input ->
+				FileOutputStream(destination, append).use { output ->
+					val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+					while (true) {
+						val read = input.read(buffer)
+						if (read < 0) break
+						output.write(buffer, 0, read)
+						downloaded += read
+						if (total > 0L) {
+							downloadProgress.value = (downloaded.toFloat() / total).coerceIn(0f, 1f)
 						}
-						DownloadManager.STATUS_FAILED -> true
-						else -> false
 					}
 				}
 			}
-			if (done) return
-			delay(100)
+			if (version.apkSize > 0L && destination.length() != version.apkSize) {
+				throw IOException(
+					"Download incomplete (${destination.length()} of ${version.apkSize} bytes). Tap Update to resume.",
+				)
+			}
+		}
+		return destination
+	}
+
+	private fun buildInstallIntent(apk: File): Intent {
+		val uri = FileProvider.getUriForFile(context, "${BuildConfig.APPLICATION_ID}.files", apk)
+		@Suppress("DEPRECATION")
+		return Intent(Intent.ACTION_INSTALL_PACKAGE).apply {
+			setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+			setDataAndType(uri, "application/vnd.android.package-archive")
+			putExtra(Intent.EXTRA_NOT_UNKNOWN_SOURCE, true)
 		}
 	}
 }

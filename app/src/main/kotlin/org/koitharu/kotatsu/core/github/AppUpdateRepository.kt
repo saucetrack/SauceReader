@@ -51,6 +51,8 @@ class AppUpdateRepository @Inject constructor(
 		val request = Request.Builder()
 			.get()
 			.url(releasesUrl)
+			.header("User-Agent", "SauceReader/${BuildConfig.VERSION_NAME} (Android)")
+			.header("Accept", "application/vnd.github+json")
 		val jsonArray = okHttpProvider.get().newCall(request.build()).await().parseJsonArray()
 		return jsonArray.mapJSONNotNull { json ->
 			val asset = json.optJSONArray("assets")?.find { jo ->

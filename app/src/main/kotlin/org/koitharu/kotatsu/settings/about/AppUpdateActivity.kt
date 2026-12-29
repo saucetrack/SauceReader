@@ -1,18 +1,11 @@
 package org.koitharu.kotatsu.settings.about
 
-import android.Manifest
-import android.app.DownloadManager
 import android.content.ActivityNotFoundException
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
-import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,7 +17,6 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import androidx.core.content.ContextCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePaddingRelative
 import com.google.android.material.snackbar.Snackbar
@@ -52,36 +44,18 @@ import java.time.format.FormatStyle
 class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 
 	private val viewModel: AppUpdateViewModel by viewModels()
-	private lateinit var downloadReceiver: UpdateDownloadReceiver
 	private var isAutoDownloadStarted = false
 
 	private val bottomInset = mutableIntStateOf(0)
 	private val errorText = mutableStateOf<String?>(null)
 	private lateinit var dockComposeView: ComposeView
 
-	private val permissionRequest = registerForActivityResult(
-		ActivityResultContracts.RequestPermission(),
-	) {
-		if (it) {
-			viewModel.startDownload()
-		} else {
-			openInBrowser()
-		}
-	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(ActivityStatsBinding.inflate(layoutInflater))
 		setDisplayHomeAsUp(isEnabled = true, showUpAsClose = false)
 		setTitle(R.string.update_available)
-		downloadReceiver = UpdateDownloadReceiver(viewModel)
-
-		ContextCompat.registerReceiver(
-			this,
-			downloadReceiver,
-			IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
-			ContextCompat.RECEIVER_EXPORTED,
-		)
 		viewModel.onError.observeEvent(this) { e ->
 			errorText.value = e.getDisplayMessage(resources)
 		}
@@ -145,25 +119,21 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 					val version by viewModel.nextVersion.collectAsState()
 					val isDownloading by viewModel.isDownloading.collectAsState()
 					val downloadProgress by viewModel.downloadProgress.collectAsState()
-					val downloadState by viewModel.downloadState.collectAsState()
+					val downloadError by viewModel.downloadError.collectAsState()
 					val installIntent by viewModel.installIntent.collectAsState()
 					if (version != null) {
-						val stateError = when (downloadState) {
-							DownloadManager.STATUS_FAILED -> getString(R.string.error_occurred)
-							DownloadManager.STATUS_PAUSED -> getString(R.string.downloads_paused)
-							else -> null
-						}
 						UpdateActionDock(
 							isDownloading = isDownloading,
 							downloadProgress = downloadProgress,
 							isReadyToInstall = installIntent != null,
-							errorMessage = stateError ?: errorText.value,
+							errorMessage = downloadError ?: errorText.value,
 							bottomInset = with(LocalDensity.current) { bottomInset.intValue.toDp() },
 							onUpdateClick = ::doUpdate,
 							onCancelDownload = {
 								errorText.value = null
 								viewModel.cancelDownload()
 							},
+							onOpenGitHub = ::openInBrowser,
 						)
 					}
 				}
@@ -178,11 +148,6 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 				gravity = Gravity.BOTTOM
 			},
 		)
-	}
-
-	override fun onDestroy() {
-		unregisterReceiver(downloadReceiver)
-		super.onDestroy()
 	}
 
 	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
@@ -208,11 +173,7 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 			}
 			return
 		}
-		if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-			permissionRequest.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-		} else {
-			viewModel.startDownload()
-		}
+		viewModel.startDownload()
 	}
 
 	private fun openInBrowser() {
@@ -222,16 +183,4 @@ class AppUpdateActivity : BaseActivity<ActivityStatsBinding>() {
 		}
 	}
 
-	private class UpdateDownloadReceiver(
-		private val viewModel: AppUpdateViewModel,
-	) : BroadcastReceiver() {
-
-		override fun onReceive(context: Context, intent: Intent) {
-			when (intent.action) {
-				DownloadManager.ACTION_DOWNLOAD_COMPLETE -> {
-					viewModel.onDownloadComplete(intent)
-				}
-			}
-		}
-	}
 }

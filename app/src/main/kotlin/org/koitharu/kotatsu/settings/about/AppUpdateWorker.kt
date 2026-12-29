@@ -109,7 +109,17 @@ class AppUpdateWorker @AssistedInject constructor(
 	}
 
 	private suspend fun download(url: String, destination: File) {
-		httpClient.newCall(Request.Builder().url(url).build()).await().ensureSuccess().use { response ->
+		// Same stall guard as the manual update: 30s without bytes fails into
+		// WorkManager retry instead of hanging the worker.
+		val client = httpClient.newBuilder()
+			.readTimeout(30, TimeUnit.SECONDS)
+			.callTimeout(10, TimeUnit.MINUTES)
+			.build()
+		val request = Request.Builder()
+			.url(url)
+			.header("User-Agent", "SauceReader/${BuildConfig.VERSION_NAME} (Android)")
+			.build()
+		client.newCall(request).await().ensureSuccess().use { response ->
 			destination.sink().buffer().use { it.writeAllCancellable(response.body.source()) }
 		}
 	}

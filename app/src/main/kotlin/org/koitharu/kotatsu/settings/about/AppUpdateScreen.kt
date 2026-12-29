@@ -191,6 +191,7 @@ fun UpdateActionDock(
 	bottomInset: Dp,
 	onUpdateClick: () -> Unit,
 	onCancelDownload: () -> Unit,
+	onOpenGitHub: () -> Unit = {},
 	modifier: Modifier = Modifier,
 ) {
 	val colors = MaterialTheme.colorScheme
@@ -230,11 +231,28 @@ fun UpdateActionDock(
 					contentColor = colors.onErrorContainer,
 					modifier = Modifier.fillMaxWidth(),
 				) {
-					Text(
-						text = errorMessage.orEmpty(),
-						style = MaterialTheme.typography.bodyMedium,
-						modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-					)
+					Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+						Text(
+							text = errorMessage.orEmpty(),
+							style = MaterialTheme.typography.bodyMedium,
+						)
+						// Never a dead end: if the in-app download keeps failing, the
+						// same APK is one tap away on the GitHub release page.
+						Button(
+							onClick = onOpenGitHub,
+							shape = CircleShape,
+							modifier = Modifier
+								.fillMaxWidth()
+								.padding(top = 10.dp)
+								.height(48.dp),
+						) {
+							Text(
+								text = stringResource(R.string.download_from_github),
+								style = MaterialTheme.typography.titleSmall,
+								fontWeight = FontWeight.SemiBold,
+							)
+						}
+					}
 				}
 			}
 
