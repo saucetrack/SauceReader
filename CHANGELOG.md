@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Auto-track when added to favourites: opt in per tracker in Settings > Services > Tracking. Confident matches track in the background one at a time; ambiguous or unmatched comics wait in Needs your pick instead of being guessed. Removing from favourites never untracks.
+- Auto-track when added to favourites: opt in per tracker in Settings > Services > Tracking. Confident matches track in the background one at a time; ambiguous or unmatched comics wait in Needs your pick instead of being guessed. Removing from favourites never untracks. Enabling a tracker asks whether to also queue existing favourites, and Track existing favourites now does it any time later.
 
 ## 1.3.0 (2026-12-28)
 

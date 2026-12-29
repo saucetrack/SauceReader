@@ -41,6 +41,7 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackEnqueuer
 import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackNeedsPickFragment
 import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackStore
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
@@ -76,6 +77,9 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	@Inject
 	lateinit var autoTrackStore: AutoTrackStore
 
+	@Inject
+	lateinit var autoTrackEnqueuer: AutoTrackEnqueuer
+
 	/** What an install or update of the Discord app would fix. */
 	private val discordStoreProblem = MutableStateFlow<Int?>(null)
 
@@ -97,6 +101,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 					scrobblerSummaries = summaries,
 					connectedServices = connected,
 					needsPickCount = autoTrackState.needsPick.size,
+					onQueueExisting = ::queueExistingFavourites,
 					onOpenNeedsPick = {
 						(activity as? SettingsActivity)?.openFragment(
 							AutoTrackNeedsPickFragment::class.java,
@@ -181,6 +186,25 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		}
 	}
 
+	/** "Also track existing favourites?" Yes, or the manual action (service = null: all opted-in). */
+	private fun queueExistingFavourites(service: ScrobblerService?) {
+		lifecycleScope.launch {
+			val queued = autoTrackEnqueuer.enqueueExistingFavourites(
+				services = service?.let { listOf(it) },
+			)
+			val view = view ?: return@launch
+			Snackbar.make(
+				view,
+				if (queued > 0) {
+					getString(R.string.auto_track_queued, queued)
+				} else {
+					getString(R.string.auto_track_queued_none)
+				},
+				Snackbar.LENGTH_LONG,
+			).show()
+		}
+	}
+
 	private fun handleScrobblerClick(service: ScrobblerService) {
 		if (!scrobblerAuthHelper.isAuthorized(service)) {
 			confirmScrobblerAuth(service)
@@ -215,6 +239,7 @@ private fun ServicesScreen(
 	scrobblerSummaries: Map<ScrobblerService, String?>,
 	connectedServices: Set<ScrobblerService>,
 	needsPickCount: Int,
+	onQueueExisting: (ScrobblerService?) -> Unit,
 	onOpenNeedsPick: () -> Unit,
 	onOpenBulkTrack: () -> Unit,
 	onOpenSuggestions: () -> Unit,
@@ -393,6 +418,7 @@ private fun ServicesScreen(
 								icon = icon,
 								connected = svc in connectedServices,
 								shape = pos.shape,
+								onQueueExisting = { onQueueExisting(svc) },
 							)
 						}
 					}
@@ -406,6 +432,15 @@ private fun ServicesScreen(
 							icon = R.drawable.ic_bulk_track,
 							shape = pos.shape,
 							onClick = onOpenNeedsPick,
+						)
+					}
+					item { pos ->
+						ActionSettingsItem(
+							title = stringResource(R.string.auto_track_existing_now),
+							subtitle = stringResource(R.string.auto_track_existing_now_summary),
+							icon = R.drawable.ic_sync_alt,
+							shape = pos.shape,
+							onClick = { onQueueExisting(null) },
 						)
 					}
 				}
@@ -489,8 +524,45 @@ private fun AutoTrackSwitch(
 	icon: Int,
 	connected: Boolean,
 	shape: Shape,
+	onQueueExisting: () -> Unit,
 ) {
 	var enabled by rememberBooleanPref(AppSettings.autoTrackOnFavouriteKey(service), false)
+	var showExistingPrompt by remember { mutableStateOf(false) }
+	if (showExistingPrompt) {
+		androidx.compose.material3.AlertDialog(
+			onDismissRequest = { showExistingPrompt = false },
+			title = { androidx.compose.material3.Text(stringResource(R.string.auto_track_existing_prompt_title)) },
+			text = {
+				androidx.compose.material3.Text(
+					stringResource(
+						R.string.auto_track_existing_prompt_message,
+						stringResource(service.titleResId),
+					),
+				)
+			},
+			confirmButton = {
+				androidx.compose.material3.TextButton(
+					onClick = {
+						showExistingPrompt = false
+						enabled = true
+						onQueueExisting()
+					},
+				) {
+					androidx.compose.material3.Text(stringResource(R.string.auto_track_existing_yes))
+				}
+			},
+			dismissButton = {
+				androidx.compose.material3.TextButton(
+					onClick = {
+						showExistingPrompt = false
+						enabled = true
+					},
+				) {
+					androidx.compose.material3.Text(stringResource(R.string.auto_track_existing_no))
+				}
+			},
+		)
+	}
 	SwitchSettingsItem(
 		title = stringResource(service.titleResId),
 		subtitle = if (connected) {
@@ -499,7 +571,14 @@ private fun AutoTrackSwitch(
 			stringResource(R.string.auto_track_sign_in_first)
 		},
 		checked = enabled && connected,
-		onCheckedChange = { enabled = it },
+		onCheckedChange = { checked ->
+			if (checked) {
+				// Enabling asks about the existing library first; either answer enables.
+				showExistingPrompt = true
+			} else {
+				enabled = false
+			}
+		},
 		icon = icon,
 		shape = shape,
 		enabled = connected,

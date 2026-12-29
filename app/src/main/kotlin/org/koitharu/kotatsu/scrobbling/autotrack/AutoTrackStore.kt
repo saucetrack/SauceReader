@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.koitharu.kotatsu.core.db.MangaDatabase
 import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
 import org.koitharu.kotatsu.parsers.model.Manga
@@ -122,13 +123,20 @@ class AutoTrackEnqueuer @Inject constructor(
 	private val store: AutoTrackStore,
 	private val settings: AppSettings,
 	private val workManager: WorkManager,
+	private val db: MangaDatabase,
 ) {
 
-	suspend fun enqueue(seeds: Collection<AutoTrackSeed>) {
-		if (seeds.isEmpty()) return
-		val services = ScrobblerService.entries.filter { settings.isAutoTrackOnFavouriteEnabled(it) }
-		if (services.isEmpty()) return
-		var added = false
+	/** @return how many (comic, tracker) pairs were newly queued. */
+	suspend fun enqueue(
+		seeds: Collection<AutoTrackSeed>,
+		onlyServices: Collection<ScrobblerService>? = null,
+	): Int {
+		if (seeds.isEmpty()) return 0
+		val services = ScrobblerService.entries.filter {
+			settings.isAutoTrackOnFavouriteEnabled(it) && (onlyServices == null || it in onlyServices)
+		}
+		if (services.isEmpty()) return 0
+		var addedCount = 0
 		store.update { state ->
 			val known = (state.queue + state.needsPick).mapTo(HashSet()) { it.mangaId to it.service }
 			val fresh = ArrayList<AutoTrackItem>()
@@ -144,14 +152,42 @@ class AutoTrackEnqueuer @Inject constructor(
 					}
 				}
 			}
-			added = fresh.isNotEmpty()
-			if (added) state.copy(queue = state.queue + fresh) else state
+			addedCount = fresh.size
+			if (fresh.isNotEmpty()) state.copy(queue = state.queue + fresh) else state
 		}
-		if (added) {
+		if (addedCount > 0) {
 			AutoTrackWorker.start(workManager)
 		}
+		return addedCount
 	}
 
 	suspend fun enqueueMangas(mangas: Collection<Manga>) =
 		enqueue(mangas.map { it.toAutoTrackSeed() })
+
+	/**
+	 * Queues every current favourite that is not yet tracked on [services] (default: every
+	 * opted-in tracker) through the same queue, confidence gate and needs-pick list as new
+	 * adds. Used by the "also track existing favourites?" prompt and the manual action.
+	 * @return how many (comic, tracker) pairs were newly queued.
+	 */
+	suspend fun enqueueExistingFavourites(
+		services: Collection<ScrobblerService>? = null,
+	): Int {
+		val targets = ScrobblerService.entries.filter {
+			settings.isAutoTrackOnFavouriteEnabled(it) && (services == null || it in services)
+		}
+		if (targets.isEmpty()) return 0
+		val favourites = db.getFavouritesDao().findAll()
+			.distinctBy { it.manga.id }
+			.map { AutoTrackSeed(it.manga.id, it.manga.title, it.manga.coverUrl) }
+		var queued = 0
+		for (service in targets) {
+			val linked = db.getScrobblingDao().findMangaIds(service.id).toHashSet()
+			queued += enqueue(
+				favourites.filter { it.mangaId !in linked },
+				onlyServices = listOf(service),
+			)
+		}
+		return queued
+	}
 }

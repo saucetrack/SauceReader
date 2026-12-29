@@ -1460,6 +1460,14 @@
     <string name="auto_track_dismiss">Dismiss</string>
     <string name="auto_track_chapters">%1$d chapters</string>
     <string name="auto_track_match_percent">%1$d%% match</string>
+    <string name="auto_track_existing_prompt_title">Also track your existing favourites?</string>
+    <string name="auto_track_existing_prompt_message">Comics already in your favourites can be queued for %1$s now, through the same background queue. Only confident matches track themselves; anything unsure waits in Needs your pick. Choosing No applies auto-track to new adds only.</string>
+    <string name="auto_track_existing_yes">Yes, queue them</string>
+    <string name="auto_track_existing_no">No, new adds only</string>
+    <string name="auto_track_existing_now">Track existing favourites now</string>
+    <string name="auto_track_existing_now_summary">Queue current favourites for every tracker with auto-track on</string>
+    <string name="auto_track_queued">Queued %1$d for auto-track</string>
+    <string name="auto_track_queued_none">Nothing new to queue. Enable auto-track for a connected tracker first, or everything is already tracked or waiting.</string>
     <string name="bulk_track">Link your library</string>
     <string name="bulk_track_summary">Link all your titles to your trackers in one go</string>
     <string name="bulk_track_information">How it works</string>
