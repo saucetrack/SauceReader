@@ -32,6 +32,7 @@ import org.koitharu.kotatsu.list.domain.ListSortOrder
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
 import org.koitharu.kotatsu.parsers.util.levenshteinDistance
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackEnqueuer
 import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.search.domain.splitTagQuery
 import javax.inject.Inject
@@ -40,6 +41,7 @@ import javax.inject.Inject
 class FavouritesRepository @Inject constructor(
 	private val db: MangaDatabase,
 	private val settings: AppSettings,
+	private val autoTrackEnqueuer: AutoTrackEnqueuer,
 ) {
 
 	var defaultCategoryId: Long by settings::defaultFavouriteCategoryId
@@ -287,6 +289,8 @@ class FavouritesRepository @Inject constructor(
 	}
 
 	suspend fun addToCategory(categoryId: Long, mangas: Collection<Manga>) {
+		// Auto-track only first-time favourites; adding to another folder later is not a new add
+		val firstTime = mangas.filter { db.getFavouritesDao().findCategoriesCount(it.id) == 0 }
 		// Distinct, descending timestamps so a batch keeps its given order under the default "newest" sort
 		val now = System.currentTimeMillis()
 		db.withTransaction {
@@ -305,6 +309,8 @@ class FavouritesRepository @Inject constructor(
 				db.getFavouritesDao().insert(entity)
 			}
 		}
+		// Background queue only; never blocks the add. Removing from favourites never untracks.
+		autoTrackEnqueuer.enqueueMangas(firstTime)
 	}
 
 	/**
@@ -322,6 +328,9 @@ class FavouritesRepository @Inject constructor(
 			return null
 		}
 		val now = System.currentTimeMillis()
+		val firstTimeIds = mangas
+			.filter { db.getFavouritesDao().findCategoriesCount(it.id) == 0 }
+			.mapTo(HashSet()) { it.id }
 		val newlyAddedIds = ArrayList<Long>(mangas.size)
 		val removedFromSourceIds = ArrayList<Long>(mangas.size)
 		db.withTransaction {
@@ -362,6 +371,7 @@ class FavouritesRepository @Inject constructor(
 		if (newlyAddedIds.isEmpty() && removedFromSourceIds.isEmpty()) {
 			return null
 		}
+		autoTrackEnqueuer.enqueueMangas(mangas.filter { it.id in firstTimeIds && it.id in newlyAddedIds })
 		// Record only the removed pins (and their positions) so Undo merges them back without wiping newer pin edits.
 		val removedPins = if (fromCategoryId != 0L && removedFromSourceIds.isNotEmpty()) {
 			val current = settings.getPinnedFavourites(fromCategoryId)

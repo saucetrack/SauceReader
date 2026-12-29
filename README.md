@@ -46,6 +46,9 @@ After that, updates appear at the top of the app — tap to update, no manual do
   SauceTracker tab, swipe to MangaUpdates and pick it there too, then MyAnimeList.
   Nothing saves until you tap **Done** — then every tracker you staged is linked
   together at once, instead of tracking the same story one site at a time.
+- **Auto-track on favourite** — opt in per tracker and adding a comic to favourites
+  tracks it automatically in the background. Only confident matches link themselves;
+  anything unsure waits in **Needs your pick** for you to choose, never guessed.
 - **One-tap SauceTracker connect** — sign in on the site, approve, and you're linked.
   No API keys to copy.
 - **In-app updates** — new versions show at the top of the app; one tap updates.

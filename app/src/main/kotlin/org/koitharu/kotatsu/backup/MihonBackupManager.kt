@@ -43,6 +43,8 @@ import org.koitharu.kotatsu.mihon.MihonExtensionLoader
 import org.koitharu.kotatsu.mihon.model.mihonChapterId
 import org.koitharu.kotatsu.mihon.model.mihonMangaId
 import org.koitharu.kotatsu.parsers.util.longHashCode
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackEnqueuer
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackSeed
 import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
@@ -67,6 +69,7 @@ class MihonBackupManager @Inject constructor(
     private val mihonExtensionLoader: MihonExtensionLoader,
     private val extensionStoreRegistry: ExtensionStoreRegistry,
     private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
+    private val autoTrackEnqueuer: AutoTrackEnqueuer,
 ) {
 
   data class Options(
@@ -92,6 +95,8 @@ class MihonBackupManager @Inject constructor(
     val missingTrackers = missingTrackers.toMutableSet()
     var restoredMangaCount = 0
     var skippedMangaCount = 0
+    /** Restored favourites, for auto-track queueing after the restore commits. */
+    val restoredFavourites = ArrayList<AutoTrackSeed>()
 
     fun toReport() = RestoreReport(
       restoredMangaCount = restoredMangaCount,
@@ -191,6 +196,9 @@ class MihonBackupManager @Inject constructor(
                     restoreExtensionRepo(backup.backupExtensionRepo)
                 }
             }
+            // Bulk add: queue restored favourites for auto-track the same way as a manual add.
+            // Sequential background worker, already-tracked titles skipped, no flooding.
+            autoTrackEnqueuer.enqueue(diagnostics.restoredFavourites)
             diagnostics.toReport()
         }
     }
@@ -474,6 +482,13 @@ class MihonBackupManager @Inject constructor(
         }
 
         diagnostics.restoredMangaCount += pending.size
+        pending.filter { it.favourites.isNotEmpty() }.forEach { item ->
+            diagnostics.restoredFavourites += AutoTrackSeed(
+                mangaId = item.manga.id,
+                title = item.manga.title,
+                coverUrl = item.manga.coverUrl,
+            )
+        }
     }
 
     private fun restorePreferences(preferences: List<MihonBackupPreference>) {

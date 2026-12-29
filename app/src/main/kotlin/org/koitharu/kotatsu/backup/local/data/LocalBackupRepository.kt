@@ -49,6 +49,8 @@ import org.koitharu.kotatsu.core.util.CompositeResult
 import org.koitharu.kotatsu.core.util.progress.Progress
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
 import org.koitharu.kotatsu.reader.data.TapGridSettings
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackEnqueuer
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackSeed
 import org.koitharu.kotatsu.sync.data.db.SyncTriggers
 import org.koitharu.kotatsu.sync.data.model.FeedKeys
 import java.io.File
@@ -66,6 +68,7 @@ class LocalBackupRepository @Inject constructor(
 	private val settings: AppSettings,
 	private val tapGridSettings: TapGridSettings,
 	private val coverCodec: CustomCoverCodec,
+	private val autoTrackEnqueuer: AutoTrackEnqueuer,
 ) {
 
 	private val json = Json {
@@ -186,6 +189,7 @@ class LocalBackupRepository @Inject constructor(
 		var commonProgress = Progress(0, sections.size)
 		var entry = input.nextEntry
 		var result = CompositeResult.EMPTY
+		val restoredFavourites = ArrayList<AutoTrackSeed>()
 		while (entry != null) {
 			val section = BackupSection.of(entry)
 			if (section in sections) {
@@ -207,6 +211,7 @@ class LocalBackupRepository @Inject constructor(
 						BackupSection.FAVOURITES -> input.readJsonArray<FavouriteBackup>(serializer()).restoreToDb {
 							upsertMangaBackup(it.manga)
 							getFavouritesDao().upsert(it.toEntity())
+							restoredFavourites += AutoTrackSeed(it.mangaId, it.manga.title, it.manga.coverUrl)
 						}
 
 						BackupSection.BOOKMARKS -> input.readJsonArray<BookmarkBackup>(serializer()).restoreToDb {
@@ -255,6 +260,8 @@ class LocalBackupRepository @Inject constructor(
 		if (BackupSection.CATEGORIES in sections) {
 			removeEmptyReadLaterCategory()
 		}
+		// Bulk add: queue restored favourites for auto-track the same way as a manual add.
+		autoTrackEnqueuer.enqueue(restoredFavourites)
 		progress?.emit(commonProgress)
 		return result
 	}

@@ -57,6 +57,7 @@ import org.koitharu.kotatsu.parsers.util.mapNotNullToSet
 import org.koitharu.kotatsu.parsers.util.mapToSet
 import org.koitharu.kotatsu.parsers.util.nullIfEmpty
 import org.koitharu.kotatsu.reader.domain.ReaderColorFilter
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import java.io.File
 import java.net.Proxy
@@ -1326,6 +1327,14 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	val isScrobblingProgressSyncEnabled: Boolean
 		get() = prefs.getBoolean(KEY_SCROBBLING_PROGRESS_SYNC, true)
 
+	/** Opt-in per tracker: auto-track a comic when it is added to favourites. Off by default. */
+	fun isAutoTrackOnFavouriteEnabled(service: ScrobblerService): Boolean =
+		prefs.getBoolean(autoTrackOnFavouriteKey(service), false)
+
+	fun setAutoTrackOnFavouriteEnabled(service: ScrobblerService, enabled: Boolean) {
+		prefs.edit { putBoolean(autoTrackOnFavouriteKey(service), enabled) }
+	}
+
 	val trackerTitleLanguage: TrackerTitleLanguage
 		get() = prefs.getEnumValue(KEY_TRACKER_TITLE_LANGUAGE, TrackerTitleLanguage.ENGLISH)
 
@@ -1797,6 +1806,12 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_DISABLE_NSFW_LEGACY = "no_nsfw"
 		const val KEY_RELATED_MANGA = "related_manga"
 		const val KEY_SCROBBLING_PROGRESS_SYNC = "scrobbling_progress_sync"
+
+		/** Per-tracker opt-in, suffixed with the [ScrobblerService.id]. */
+		const val KEY_AUTO_TRACK_ON_FAVOURITE = "auto_track_on_favourite_"
+
+		fun autoTrackOnFavouriteKey(service: ScrobblerService): String =
+			KEY_AUTO_TRACK_ON_FAVOURITE + service.id
 		const val KEY_TRACKER_TITLE_LANGUAGE = "tracker_title_language"
 		const val KEY_NAV_MAIN = "nav_main"
 		const val KEY_NAV_LABELS = "nav_labels"

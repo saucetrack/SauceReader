@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import org.koitharu.kotatsu.settings.compose.SettingsSwitch
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -40,6 +41,8 @@ import org.koitharu.kotatsu.core.prefs.AppSettings
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.util.ext.getDisplayMessage
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackNeedsPickFragment
+import org.koitharu.kotatsu.scrobbling.autotrack.AutoTrackStore
 import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackFragment
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
@@ -70,10 +73,14 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	@Inject
 	lateinit var discordAppClient: DiscordAppClient
 
+	@Inject
+	lateinit var autoTrackStore: AutoTrackStore
+
 	/** What an install or update of the Discord app would fix. */
 	private val discordStoreProblem = MutableStateFlow<Int?>(null)
 
 	private val scrobblerSummary = MutableStateFlow<Map<ScrobblerService, String?>>(emptyMap())
+	private val connectedServices = MutableStateFlow<Set<ScrobblerService>>(emptySet())
 
 	override fun onCreateView(
 		inflater: LayoutInflater,
@@ -84,8 +91,19 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		setContent {
 			DropSauceTheme {
 				val summaries by scrobblerSummary.asStateFlow().collectAsState()
+				val connected by connectedServices.asStateFlow().collectAsState()
+				val autoTrackState by autoTrackStore.state.collectAsState()
 				ServicesScreen(
 					scrobblerSummaries = summaries,
+					connectedServices = connected,
+					needsPickCount = autoTrackState.needsPick.size,
+					onOpenNeedsPick = {
+						(activity as? SettingsActivity)?.openFragment(
+							AutoTrackNeedsPickFragment::class.java,
+							null,
+							isFromRoot = false,
+						)
+					},
 					onOpenBulkTrack = {
 						(activity as? SettingsActivity)?.openFragment(
 							BulkTrackFragment::class.java,
@@ -118,6 +136,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	override fun onResume() {
 		super.onResume()
+		lifecycleScope.launch { autoTrackStore.load() }
 		refreshScrobblers()
 		discordStoreProblem.value = when {
 			discordAppClient.isAvailable -> null
@@ -127,6 +146,9 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	}
 
 	private fun refreshScrobblers() {
+		connectedServices.value = ScrobblerService.entries
+			.filter { scrobblerAuthHelper.isAuthorized(it) }
+			.toSet()
 		ScrobblerService.values().forEach { svc -> refreshScrobblerSummary(svc) }
 	}
 
@@ -191,6 +213,9 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 @Composable
 private fun ServicesScreen(
 	scrobblerSummaries: Map<ScrobblerService, String?>,
+	connectedServices: Set<ScrobblerService>,
+	needsPickCount: Int,
+	onOpenNeedsPick: () -> Unit,
 	onOpenBulkTrack: () -> Unit,
 	onOpenSuggestions: () -> Unit,
 	onOpenStatistics: () -> Unit,
@@ -360,6 +385,31 @@ private fun ServicesScreen(
 					ScrobblerService.MANGAUPDATES to R.drawable.ic_mangaupdates,
 					ScrobblerService.MAL to R.drawable.ic_mal,
 				)
+				SettingsGroup(title = stringResource(R.string.auto_track_on_favourite)) {
+					services.forEach { (svc, icon) ->
+						item { pos ->
+							AutoTrackSwitch(
+								service = svc,
+								icon = icon,
+								connected = svc in connectedServices,
+								shape = pos.shape,
+							)
+						}
+					}
+					item { pos ->
+						NavigationSettingsItem(
+							title = stringResource(R.string.auto_track_needs_pick),
+							subtitle = stringResource(
+								R.string.auto_track_needs_pick_summary,
+								needsPickCount,
+							),
+							icon = R.drawable.ic_bulk_track,
+							shape = pos.shape,
+							onClick = onOpenNeedsPick,
+						)
+					}
+				}
+				Spacer(Modifier.height(8.dp).fillMaxWidth())
 				SettingsGroup {
 					services.forEach { (svc, icon) ->
 						item { pos ->
@@ -430,4 +480,28 @@ private fun DiscordSettings(
 			}
 		}
 	}
+}
+
+/** One opt-in switch per tracker; only connected trackers can be enabled. Off by default. */
+@Composable
+private fun AutoTrackSwitch(
+	service: ScrobblerService,
+	icon: Int,
+	connected: Boolean,
+	shape: Shape,
+) {
+	var enabled by rememberBooleanPref(AppSettings.autoTrackOnFavouriteKey(service), false)
+	SwitchSettingsItem(
+		title = stringResource(service.titleResId),
+		subtitle = if (connected) {
+			stringResource(R.string.auto_track_on_favourite_summary)
+		} else {
+			stringResource(R.string.auto_track_sign_in_first)
+		},
+		checked = enabled && connected,
+		onCheckedChange = { enabled = it },
+		icon = icon,
+		shape = shape,
+		enabled = connected,
+	)
 }

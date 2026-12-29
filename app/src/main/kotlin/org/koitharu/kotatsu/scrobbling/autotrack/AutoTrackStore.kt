@@ -1,0 +1,157 @@
+package org.koitharu.kotatsu.scrobbling.autotrack
+
+import android.content.Context
+import androidx.work.WorkManager
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.koitharu.kotatsu.core.prefs.AppSettings
+import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
+import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.scrobbling.bulk.BulkTrackCandidate
+import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
+import java.io.File
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Auto-track-on-favourite state: the background queue plus the "needs your pick" list, in one
+ * JSON file shared by the worker and the settings screens (same approach as BulkTrackStore,
+ * kept out of the database because every synced table needs Google Drive triggers).
+ */
+@Singleton
+class AutoTrackStore @Inject constructor(
+	@ApplicationContext context: Context,
+) {
+
+	private val file = File(context.filesDir, "auto_track.json")
+	private val mutex = Mutex()
+	private val json = Json { ignoreUnknownKeys = true }
+	private var isLoaded = false
+	private val _state = MutableStateFlow(AutoTrackState())
+	val state: StateFlow<AutoTrackState> = _state.asStateFlow()
+
+	suspend fun load() = mutex.withLock { ensureLoaded() }
+
+	suspend fun update(transform: (AutoTrackState) -> AutoTrackState) = mutex.withLock {
+		ensureLoaded()
+		val updated = transform(_state.value)
+		if (updated != _state.value) {
+			_state.value = updated
+			write(updated)
+		}
+	}
+
+	private suspend fun ensureLoaded() {
+		if (isLoaded) return
+		_state.value = withContext(Dispatchers.IO) {
+			runCatching {
+				if (file.exists()) json.decodeFromString<AutoTrackState>(file.readText()) else AutoTrackState()
+			}.onFailure { it.printStackTraceDebug() }.getOrDefault(AutoTrackState())
+		}
+		isLoaded = true
+	}
+
+	private suspend fun write(state: AutoTrackState) = withContext(Dispatchers.IO) {
+		runCatching {
+			val tmp = File(file.path + ".tmp")
+			tmp.writeText(json.encodeToString(state))
+			tmp.renameTo(file)
+		}.onFailure { it.printStackTraceDebug() }
+	}
+}
+
+@Serializable
+data class AutoTrackState(
+	/** Waiting for the background worker, oldest first. */
+	val queue: List<AutoTrackItem> = emptyList(),
+	/** Ambiguous or unmatched: waits for the user to pick, never guessed. */
+	val needsPick: List<AutoTrackItem> = emptyList(),
+)
+
+@Serializable
+data class AutoTrackItem(
+	val mangaId: Long,
+	/** [ScrobblerService.id] this item tracks on. */
+	val service: Int,
+	val title: String,
+	val coverUrl: String?,
+	val addedAt: Long = System.currentTimeMillis(),
+	/** Failed attempts so far; the worker retries with backoff, then parks it in needs-pick. */
+	val attempts: Int = 0,
+	/** Candidates for the picker, when the matcher found close rivals. */
+	val candidates: List<BulkTrackCandidate> = emptyList(),
+	/** Why it needs a pick, for the list subtitle. */
+	val reason: Reason? = null,
+) {
+
+	enum class Reason {
+		/** Several entries could be this comic; picking one would be a guess. */
+		AMBIGUOUS,
+
+		/** No confident match on the tracker. */
+		NOT_FOUND,
+
+		/** The tracker entry is already linked to another library title. */
+		DUPLICATE,
+
+		/** Auto-track kept failing (network/server); manual tracking still works. */
+		FAILED,
+	}
+}
+
+/** A comic that just landed in favourites, before per-tracker fan-out. */
+data class AutoTrackSeed(val mangaId: Long, val title: String, val coverUrl: String?)
+
+fun Manga.toAutoTrackSeed() = AutoTrackSeed(id, title, coverUrl)
+
+/**
+ * Fans a favourites add out to every tracker the user opted in for, and kicks the sequential
+ * background worker. Cheap and non-blocking: callers (favourites, backup restore) never wait
+ * on the network. Already-queued or already-needs-pick pairs are not duplicated.
+ */
+@Singleton
+class AutoTrackEnqueuer @Inject constructor(
+	private val store: AutoTrackStore,
+	private val settings: AppSettings,
+	private val workManager: WorkManager,
+) {
+
+	suspend fun enqueue(seeds: Collection<AutoTrackSeed>) {
+		if (seeds.isEmpty()) return
+		val services = ScrobblerService.entries.filter { settings.isAutoTrackOnFavouriteEnabled(it) }
+		if (services.isEmpty()) return
+		var added = false
+		store.update { state ->
+			val known = (state.queue + state.needsPick).mapTo(HashSet()) { it.mangaId to it.service }
+			val fresh = ArrayList<AutoTrackItem>()
+			for (seed in seeds.distinctBy { it.mangaId }) {
+				for (service in services) {
+					if ((seed.mangaId to service.id) !in known) {
+						fresh += AutoTrackItem(
+							mangaId = seed.mangaId,
+							service = service.id,
+							title = seed.title,
+							coverUrl = seed.coverUrl,
+						)
+					}
+				}
+			}
+			added = fresh.isNotEmpty()
+			if (added) state.copy(queue = state.queue + fresh) else state
+		}
+		if (added) {
+			AutoTrackWorker.start(workManager)
+		}
+	}
+
+	suspend fun enqueueMangas(mangas: Collection<Manga>) =
+		enqueue(mangas.map { it.toAutoTrackSeed() })
+}
