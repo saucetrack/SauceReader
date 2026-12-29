@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.MaterialTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,14 +24,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
-import org.koitharu.kotatsu.core.os.AppIcon
 import org.koitharu.kotatsu.core.os.AppIconManager
 import org.koitharu.kotatsu.core.util.ext.HapticEffect
 import org.koitharu.kotatsu.core.util.ext.rememberHapticEffect
-import org.koitharu.kotatsu.main.ui.nav.DrawablePainter
-import android.graphics.drawable.AdaptiveIconDrawable
-import android.graphics.drawable.LayerDrawable
-import org.koitharu.kotatsu.settings.compose.PreviewTile
 import org.koitharu.kotatsu.settings.compose.SettingsItem
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -301,7 +295,6 @@ private fun AppearanceScreen(
 	var colorScheme by rememberStringPref(AppSettings.KEY_COLOR_THEME, ColorScheme.default.name)
 	val theme by rememberStringPref(AppSettings.KEY_THEME, "-1")
 	val amoled by rememberBooleanPref(AppSettings.KEY_THEME_AMOLED, false)
-	var appIcon by rememberStringPref(AppSettings.KEY_APP_ICON, AppIcon.STATIC.name)
 	var uiScale by rememberIntPref(AppSettings.KEY_UI_SCALE, 100)
 	var useSystemFont by rememberBooleanPref(AppSettings.KEY_USE_SYSTEM_FONT, false)
 	var hapticFeedback by rememberBooleanPref(AppSettings.KEY_HAPTIC_FEEDBACK, true)
@@ -364,35 +357,6 @@ private fun AppearanceScreen(
 						selected = selectedThemeChoice,
 						onSelected = onThemeChoiceSelected,
 						shape = pos.shape,
-					)
-				}
-				item { pos ->
-					SettingsItem(
-						title = stringResource(R.string.app_icon),
-						supporting = {
-							Column {
-								Text(
-									text = stringResource(R.string.app_icon_follows_theme),
-									style = MaterialTheme.typography.bodySmall,
-								)
-								Text(
-									text = stringResource(R.string.app_icon_summary),
-									style = MaterialTheme.typography.bodySmall,
-									color = MaterialTheme.colorScheme.error,
-								)
-							}
-						},
-						icon = R.drawable.ic_app_icon,
-						shape = pos.shape,
-						below = {
-							AppIconPicker(
-								selected = appIcon,
-								scheme = ColorScheme.entries.find { it.name == colorScheme } ?: ColorScheme.default,
-								isDark = isDarkActive,
-								isOled = amoled,
-								onSelect = { appIcon = it },
-							)
-						},
 					)
 				}
 				item { pos ->
@@ -798,64 +762,6 @@ private fun AppearanceScreen(
 	}
 }
 
-/** The launcher icons as tiles, in the app's current look, drawn from the launcher's own icon layers. */
-@Composable
-private fun AppIconPicker(
-	selected: String,
-	scheme: ColorScheme,
-	isDark: Boolean,
-	isOled: Boolean,
-	onSelect: (String) -> Unit,
-) {
-	val haptic = rememberHapticEffect()
-	val context = LocalContext.current
-	Row(
-		modifier = Modifier.fillMaxWidth(),
-		horizontalArrangement = Arrangement.spacedBy(8.dp),
-	) {
-		AppIcon.entries.forEach { icon ->
-			val labelRes = when (icon) {
-				AppIcon.STATIC -> R.string.app_icon_static
-				AppIcon.DEFAULT -> R.string.app_icon_default
-				AppIcon.THEMED -> R.string.app_icon_themed
-				AppIcon.MONO -> R.string.app_icon_mono
-			}
-			val res = AppIconManager.iconRes(icon, scheme, isDark, isOled)
-			// Both layers edge to edge, so the tile's own rounded shape is the icon's shape.
-			val painter = remember(context, res, scheme) {
-				if (icon == AppIcon.THEMED && (scheme == ColorScheme.DEFAULT || scheme == ColorScheme.EXPRESSIVE)) {
-					loadAppIconPainter(context, res)
-				} else {
-					appIconPainterCache.getOrPut(res) { loadAppIconPainter(context.applicationContext, res) }
-				}
-			}
-			PreviewTile(
-				label = stringResource(labelRes),
-				selected = icon.name == selected,
-				enabled = true,
-				onClick = {
-					haptic(HapticEffect.CONFIRM)
-					onSelect(icon.name)
-				},
-				aspectRatio = 1f,
-				modifier = Modifier
-					.weight(1f, fill = false)
-					.widthIn(max = 64.dp),
-			) {
-				Image(
-					painter = painter,
-					contentDescription = null,
-					modifier = Modifier.matchParentSize(),
-				)
-			}
-			if (icon == AppIcon.STATIC) {
-				// Static keeps the icon fixed, so it sits apart on the left from the dynamic choices.
-				VerticalDivider(modifier = Modifier.padding(top = 8.dp).height(48.dp))
-			}
-		}
-	}
-}
-
 private var cachedAppLocales: List<Pair<String, String>>? = null
 
 private fun getCachedAppLocales(context: android.content.Context): List<Pair<String, String>> {
@@ -865,11 +771,4 @@ private fun getCachedAppLocales(context: android.content.Context): List<Pair<Str
 	}
 	cachedAppLocales = loaded
 	return loaded
-}
-
-private val appIconPainterCache = HashMap<Int, DrawablePainter>()
-
-private fun loadAppIconPainter(context: android.content.Context, resId: Int): DrawablePainter {
-	val adaptive = ContextCompat.getDrawable(context, resId) as AdaptiveIconDrawable
-	return DrawablePainter(LayerDrawable(arrayOf(adaptive.background, adaptive.foreground)))
 }

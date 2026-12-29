@@ -163,9 +163,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		putEnumValue(KEY_COLOR_THEME, value)
 	}
 
+	// SauceReader has one launcher icon (book+splash); there is no icon picker.
 	var appIcon: AppIcon
-		get() = prefs.getEnumValue(KEY_APP_ICON, AppIcon.STATIC)
-		set(value) = prefs.edit { putEnumValue(KEY_APP_ICON, value) }
+		get() = AppIcon.STATIC
+		set(value) = prefs.edit { putEnumValue(KEY_APP_ICON, AppIcon.STATIC) }
 
 	val isAmoledTheme: Boolean
 		get() = prefs.getBoolean(KEY_THEME_AMOLED, false)
@@ -1113,6 +1114,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		get() = prefs.getBoolean(KEY_EXTENSION_STORE_MIGRATED, false)
 		set(value) = prefs.edit { putBoolean(KEY_EXTENSION_STORE_MIGRATED, value) }
 
+	var isDefaultExtensionStoreSeeded: Boolean
+		get() = prefs.getBoolean(KEY_DEFAULT_EXTENSION_STORE_SEEDED, false)
+		set(value) = prefs.edit { putBoolean(KEY_DEFAULT_EXTENSION_STORE_SEEDED, value) }
+
 	internal fun getExtensionStoreLabel(
 		packageName: String,
 		signaturesProvider: () -> Collection<String>,
@@ -1811,6 +1816,7 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_MIHON_REPO_INFOS = "mihon_repo_infos"
 		const val KEY_EXTENSION_STORE_REGISTRY = "extension_store_registry"
 		const val KEY_EXTENSION_STORE_MIGRATED = "extension_store_migrated"
+		const val KEY_DEFAULT_EXTENSION_STORE_SEEDED = "default_extension_store_seeded"
 		const val KEY_CF_BRIGHTNESS = "cf_brightness"
 		const val KEY_CF_CONTRAST = "cf_contrast"
 		const val KEY_CF_INVERTED = "cf_inverted"

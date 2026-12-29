@@ -163,9 +163,6 @@ class BrokenSourcesMigrationViewModel @Inject constructor(
 	}
 
 	/** Manga and novels are migrated apart: each kind lists its own extensions on both steps. */
-	fun setNovelScope(isNovel: Boolean) {
-		_state.update { it.copy(isNovelScope = isNovel) }
-	}
 
 	fun clearSelection() {
 		_state.update { it.copy(selectedSources = emptySet(), step = MigrationStep.SOURCES) }

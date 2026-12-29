@@ -301,3 +301,32 @@ fun collectRecommendedExtensionRefs(
 		RecommendedExtensionRef(packageName, displayName)
 	}
 }
+
+/** Keiyoushi, pre-integrated so a fresh install can browse extensions without hunting for a store.
+ *  The old keiyoushi.github.io index.min.json is a stub now; index.pb is the live index. */
+const val DEFAULT_EXTENSION_STORE_URL = "https://github.com/keiyoushi/extensions/raw/repo/index.pb"
+
+fun defaultExtensionStore(): ExtensionStoreRecord = ExtensionStoreRecord(
+	id = stableExtensionStoreId(DEFAULT_EXTENSION_STORE_URL),
+	indexUrl = DEFAULT_EXTENSION_STORE_URL,
+	name = "Keiyoushi",
+	website = "https://keiyoushi.github.io/extensions/",
+)
+
+/** True when Keiyoushi is already configured under any of its URLs (old stub included). */
+fun ExtensionStoreRegistryState.hasDefaultExtensionStore(): Boolean = stores.any {
+	it.indexUrl.contains("keiyoushi", ignoreCase = true) ||
+		normalizeExtensionStoreUrl(it.indexUrl)
+			.equals(normalizeExtensionStoreUrl(DEFAULT_EXTENSION_STORE_URL), ignoreCase = true)
+}
+
+/**
+ * Seeds the default store once: fresh installs and existing users with no store configured.
+ * Never duplicates Keiyoushi and never removes user stores; [alreadySeeded] stops it coming
+ * back after a user deliberately removes every store.
+ */
+fun ExtensionStoreRegistryState.withDefaultExtensionStoreSeeded(
+	alreadySeeded: Boolean,
+): ExtensionStoreRegistryState =
+	if (alreadySeeded || stores.isNotEmpty() || hasDefaultExtensionStore()) this
+	else copy(stores = stores + defaultExtensionStore())

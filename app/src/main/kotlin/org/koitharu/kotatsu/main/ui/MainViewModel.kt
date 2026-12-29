@@ -54,6 +54,11 @@ class MainViewModel @Inject constructor(
 	init {
 		launchJob(Dispatchers.IO) {
 			extensionStoreManager.initialize()
+			// Check for extension updates on app start; installs silently where Android
+			// allows, otherwise the source screen banner offers one-tap Update.
+			if (settings.isAutoUpdateExtensionsEnabled) {
+				extensionUpdateScheduler.startNow()
+			}
 		}
 	}
 

@@ -18,6 +18,7 @@ class ExtensionStoreRegistry @Inject constructor(
 
 	fun ensureMigrated(systemPackages: Set<String>, sandboxPackages: Set<String>): Boolean {
 		synchronized(lock) {
+			seedDefaultStoreLocked()
 			if (settings.isExtensionStoreMigrationComplete) return false
 			var migrated = false
 			if (settings.extensionStoreRegistryState.stores.isEmpty()) {
@@ -32,6 +33,18 @@ class ExtensionStoreRegistry @Inject constructor(
 			}
 			settings.isExtensionStoreMigrationComplete = true
 			return migrated
+		}
+	}
+
+	/** Pre-integrated Keiyoushi store, seeded once when no store is configured. */
+	private fun seedDefaultStoreLocked() {
+		val current = settings.extensionStoreRegistryState
+		val seeded = current.withDefaultExtensionStoreSeeded(settings.isDefaultExtensionStoreSeeded)
+		if (seeded != current) {
+			settings.extensionStoreRegistryState = seeded
+		}
+		if (!settings.isDefaultExtensionStoreSeeded && seeded.stores.isNotEmpty()) {
+			settings.isDefaultExtensionStoreSeeded = true
 		}
 	}
 

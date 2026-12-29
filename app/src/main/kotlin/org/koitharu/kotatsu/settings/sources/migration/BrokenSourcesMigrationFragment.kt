@@ -156,7 +156,6 @@ class BrokenSourcesMigrationFragment :
 					onToggleRecommended = {
 						viewModel.toggleAll(state.scopedSources.filter { it.isUnavailable }.map { it.key })
 					},
-					onNovelScopeChange = viewModel::setNovelScope,
 					onOpenSource = { source ->
 						(requireActivity() as SettingsActivity).openFragment(
 							SourceMangaListFragment::class.java,
@@ -263,7 +262,6 @@ private fun BrokenSourcesMigrationScreen(
 	imageLoader: ImageLoader,
 	onToggle: (String) -> Unit,
 	onToggleRecommended: () -> Unit,
-	onNovelScopeChange: (Boolean) -> Unit,
 	onOpenSource: (LibrarySourceOption) -> Unit,
 	onToggleTarget: (String) -> Unit,
 	onToggleAllTargets: () -> Unit,
@@ -300,10 +298,6 @@ private fun BrokenSourcesMigrationScreen(
 
 		if (progress != null && state.step != MigrationStep.REVIEW) {
 			MigrationProgressBanner(progress)
-		}
-
-		if (state.step == MigrationStep.SOURCES) {
-			ScopeChips(isNovel = state.isNovelScope, enabled = !isBusy, onChange = onNovelScopeChange)
 		}
 
 		Box(
@@ -476,36 +470,6 @@ private fun BrokenSourcesMigrationScreen(
 					)
 				}
 			}
-		}
-	}
-}
-
-/** Manga or novels: each kind is migrated on its own, from its own extensions to its own extensions. */
-@Composable
-private fun ScopeChips(isNovel: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-	Row(
-		modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-		horizontalArrangement = Arrangement.spacedBy(8.dp),
-	) {
-		for ((novel, title, icon) in listOf(
-			Triple(false, R.string.content_type_manga, R.drawable.ic_scope_manga),
-			Triple(true, R.string.content_type_novel, R.drawable.ic_scope_novel),
-		)) {
-			FilterChip(
-				selected = isNovel == novel,
-				onClick = { onChange(novel) },
-				enabled = enabled,
-				shapes = dropSauceFilterChipShapes(),
-				border = dropSauceChipBorder(selected = isNovel == novel, enabled = enabled),
-				label = { Text(stringResource(title)) },
-				leadingIcon = {
-					Icon(
-						painter = painterResource(icon),
-						contentDescription = null,
-						modifier = Modifier.size(FilterChipDefaults.IconSize),
-					)
-				},
-			)
 		}
 	}
 }

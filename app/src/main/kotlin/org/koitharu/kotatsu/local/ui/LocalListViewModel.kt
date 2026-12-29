@@ -48,6 +48,7 @@ import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.parsers.model.SortOrder
 import org.koitharu.kotatsu.remotelist.ui.RemoteListViewModel
+import org.koitharu.kotatsu.extensions.install.ExtensionUpdateWorker
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreManager
 import javax.inject.Inject
 
@@ -66,6 +67,7 @@ class LocalListViewModel @Inject constructor(
 	sourcesRepository: MangaSourcesRepository,
 	mangaDataRepository: MangaDataRepository,
 	extensionStoreManager: ExtensionStoreManager,
+	extensionUpdateScheduler: ExtensionUpdateWorker.Scheduler,
 ) : RemoteListViewModel(
 	savedStateHandle = savedStateHandle,
 	mangaRepositoryFactory = mangaRepositoryFactory,
@@ -76,6 +78,7 @@ class LocalListViewModel @Inject constructor(
 	sourcesRepository = sourcesRepository,
 	mangaDataRepository = mangaDataRepository,
 	extensionStoreManager = extensionStoreManager,
+	extensionUpdateScheduler = extensionUpdateScheduler,
 	filterHeaderProducer = filterHeaderProducer,
 	localStorageChanges = localStorageChanges,
 ), SharedPreferences.OnSharedPreferenceChangeListener, QuickFilterListener {

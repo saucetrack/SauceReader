@@ -54,6 +54,7 @@ import org.koitharu.kotatsu.local.domain.model.LocalManga
 import org.koitharu.kotatsu.mihon.MihonExtensionManager
 import org.koitharu.kotatsu.mihon.MihonFilterMapper
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.extensions.install.ExtensionUpdateWorker
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreManager
 import org.koitharu.kotatsu.parsers.util.sizeOrZero
 import org.jsoup.HttpStatusException
@@ -77,12 +78,13 @@ open class RemoteListViewModel @Inject constructor(
 	savedStateHandle: SavedStateHandle,
 	mangaRepositoryFactory: MangaRepository.Factory,
 	final override val filterCoordinator: FilterCoordinator,
-	settings: AppSettings,
+	private val settings: AppSettings,
 	protected val mangaListMapper: MangaListMapper,
 	private val exploreRepository: ExploreRepository,
 	sourcesRepository: MangaSourcesRepository,
 	mangaDataRepository: MangaDataRepository,
 	private val extensionStoreManager: ExtensionStoreManager,
+	private val extensionUpdateScheduler: ExtensionUpdateWorker.Scheduler,
 	filterHeaderProducer: FilterHeaderProducer,
 	@LocalStorageChanges localStorageChanges: SharedFlow<LocalManga?>
 ) : MangaListViewModel(settings, mangaDataRepository, localStorageChanges), FilterCoordinator.Owner {
@@ -102,6 +104,21 @@ open class RemoteListViewModel @Inject constructor(
 		?.stateIn(viewModelScope + Dispatchers.Default, SharingStarted.Lazily, null)
 		?: MutableStateFlow(null)
 	val onBrokenSortFallback = MutableEventFlow<Unit>()
+
+	init {
+		// Entering a source whose extension has an update: try the silent auto-update
+		// right away. If Android needs confirmation, the banner's Update button remains.
+		extensionUpdatePackage
+			.onEach { pkgName ->
+				if (pkgName != null && settings.isAutoUpdateExtensionsEnabled) {
+					extensionUpdateScheduler.startNow()
+				}
+			}
+			.launchIn(viewModelScope + Dispatchers.IO)
+		launchJob(Dispatchers.IO) {
+			extensionStoreManager.initialize()
+		}
+	}
 
 	protected val repository = mangaRepositoryFactory.create(source)
 	private val mangaList = MutableStateFlow<List<Manga>?>(null)
