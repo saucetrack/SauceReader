@@ -219,13 +219,14 @@ class BulkTrackWorker @AssistedInject constructor(
 			val target = item.choice ?: continue
 			val result = runCatchingCancellable {
 				val manga = checkNotNull(mangaDataRepository.findMangaById(item.mangaId, withChapters = true))
-				linkScrobblerUseCase(scrobbler, manga, target.id, call, isBulk = true)
+				val isNew = linkScrobblerUseCase(scrobbler, manga, target.id, call, isBulk = true)
 				if (scrobbler is SauceTrackScrobbler) {
 					// Alias learning: chosen candidate binds this exact title server-side
 					runCatchingCancellable {
 						call { scrobbler.confirmCandidate(manga, target.id, 1, placeholderChapter = true) }
 					}
 				}
+				isNew
 			}.onFailure {
 				it.printStackTraceDebug()
 			}
