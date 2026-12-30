@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.kotatsumigration.domain.KotatsuMigrationManager
 import org.koitharu.kotatsu.kotatsumigration.ui.showExtensionInstallPromptDialog
 import org.koitharu.kotatsu.kotatsumigration.ui.showKotatsuMigrationCompleteDialog
 import org.koitharu.kotatsu.main.ui.MainActivity
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceTrackRepository
 import org.koitharu.kotatsu.scrobbling.saucetrack.ui.SauceTrackAuthActivity
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
@@ -47,6 +48,11 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
 
     @Inject
     lateinit var migrationManager: KotatsuMigrationManager
+
+    @Inject
+    lateinit var sauceTrackRepository: SauceTrackRepository
+
+    private var sauceTrackerConnectedName by mutableStateOf<String?>(null)
 
     private var permissionStates by mutableStateOf(OnboardingPermissions(false, false, false))
 
@@ -107,6 +113,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         }
 
         refreshPermissionStates()
+        refreshSauceTrackerState()
         setupComposeContent()
     }
 
@@ -114,6 +121,9 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         super.onResume()
         viewModel.refreshStorageSummary()
         refreshPermissionStates()
+        // Returning from the one-tap connect browser flow lands here; reflect the linked
+        // account immediately instead of still offering to connect.
+        refreshSauceTrackerState()
         clearAmoledIfLightMode()
     }
 
@@ -141,6 +151,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                     isLoading = loading,
                     permissions = permissionStates,
                     syncStepDone = syncStepDone,
+                    sauceTrackerConnectedName = sauceTrackerConnectedName,
                     actions = OnboardingActions(
                         onThemeChange = { mode ->
                             if (viewModel.selectedTheme.value != mode) {
@@ -187,6 +198,15 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                     ),
                 )
             }
+        }
+    }
+
+    private fun refreshSauceTrackerState() {
+        sauceTrackerConnectedName = if (sauceTrackRepository.isAuthorized) {
+            sauceTrackRepository.connectedDisplayName?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.saucetrack_account)
+        } else {
+            null
         }
     }
 

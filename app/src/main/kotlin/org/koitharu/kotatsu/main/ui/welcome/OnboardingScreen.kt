@@ -109,6 +109,7 @@ fun OnboardingScreen(
     isLoading: Boolean,
     permissions: OnboardingPermissions,
     syncStepDone: Int,
+    sauceTrackerConnectedName: String? = null,
     actions: OnboardingActions,
 ) {
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
@@ -227,7 +228,10 @@ fun OnboardingScreen(
                         actions = actions,
                     )
                     2 -> SyncSlide(isLoading = isLoading, actions = actions)
-                    else -> FinishSlide(actions = actions)
+                    else -> FinishSlide(
+                        actions = actions,
+                        sauceTrackerConnectedName = sauceTrackerConnectedName,
+                    )
                 }
             }
         }
@@ -565,7 +569,7 @@ private fun SyncSlide(isLoading: Boolean, actions: OnboardingActions) {
 // ── Slide 3: Finish ───────────────────────────────────────────────────────────
 
 @Composable
-private fun FinishSlide(actions: OnboardingActions) {
+private fun FinishSlide(actions: OnboardingActions, sauceTrackerConnectedName: String?) {
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -577,7 +581,25 @@ private fun FinishSlide(actions: OnboardingActions) {
         )
         ActionCard(
             items = listOf(
-                ActionItem(R.drawable.ic_web, R.string.onboarding_saucetracker_signup, true, actions.onCreateSauceTrackerAccount),
+                if (sauceTrackerConnectedName != null) {
+                    ActionItem(
+                        icon = R.drawable.ic_check,
+                        label = R.string.onboarding_saucetracker_connected,
+                        enabled = true,
+                        onClick = actions.onFinish,
+                        labelText = stringResource(
+                            R.string.onboarding_saucetracker_connected_as,
+                            sauceTrackerConnectedName,
+                        ),
+                    )
+                } else {
+                    ActionItem(
+                        R.drawable.ic_web,
+                        R.string.onboarding_saucetracker_signup,
+                        true,
+                        actions.onCreateSauceTrackerAccount,
+                    )
+                },
             ),
         )
     }
@@ -590,6 +612,7 @@ private data class ActionItem(
     @StringRes val label: Int,
     val enabled: Boolean,
     val onClick: () -> Unit,
+    val labelText: String? = null,
 )
 
 @Composable
@@ -607,6 +630,7 @@ private fun ActionCard(items: List<ActionItem>) {
                 ThemedActionButton(
                     iconRes = item.icon,
                     labelRes = item.label,
+                    labelText = item.labelText,
                     enabled = item.enabled,
                     onClick = item.onClick,
                 )
@@ -620,6 +644,7 @@ private fun ActionCard(items: List<ActionItem>) {
 private fun ThemedActionButton(
     @DrawableRes iconRes: Int,
     @StringRes labelRes: Int,
+    labelText: String? = null,
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
@@ -642,6 +667,6 @@ private fun ThemedActionButton(
             modifier = Modifier.size(ButtonDefaults.IconSize),
         )
         Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-        Text(stringResource(labelRes))
+        Text(labelText ?: stringResource(labelRes))
     }
 }

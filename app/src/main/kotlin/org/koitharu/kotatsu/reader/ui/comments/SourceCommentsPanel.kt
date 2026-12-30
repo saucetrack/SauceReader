@@ -71,6 +71,7 @@ class SourceCommentsPanel(
 	private var toolsVisible = false
 	private var topInsetPx = dp(72)
 	private var currentUrl: String? = null
+	private var commentsGeneration = 0
 
 	val isOpen: Boolean get() = panel.isVisible
 
@@ -193,23 +194,7 @@ class SourceCommentsPanel(
 
 			override fun onPageFinished(view: WebView?, url: String?) {
 				progressBar.isVisible = false
-				// Comment widgets (Disqus etc.) often lazy-load after the chapter; retry
-				// a few times, then say so plainly instead of showing the whole chapter.
-				val delays = longArrayOf(0L, 800L, 2000L, 4000L, 7000L)
-				delays.forEachIndexed { index, delay ->
-					view?.postDelayed({
-						if (!panel.isVisible) return@postDelayed
-						view.evaluateJavascript(COMMENTS_JS) { result ->
-							if (result?.contains("yes") == true) {
-								errorView.isVisible = false
-							} else if (index == delays.lastIndex) {
-								errorText.text =
-									context.getString(R.string.source_comments_not_found)
-								errorView.isVisible = true
-							}
-						}
-					}, delay)
-				}
+				view?.let { startCommentsWatcher(it) }
 			}
 
 			override fun onReceivedError(
@@ -348,11 +333,46 @@ class SourceCommentsPanel(
 		if (webView.url != url) {
 			webView.loadUrl(url)
 		} else {
-			webView.evaluateJavascript(COMMENTS_JS, null)
+			startCommentsWatcher(webView)
 		}
 	}
 
+	/**
+	 * Starts the in-page watcher (scroll-to-end triggers, comment-button clicks, lazy-load
+	 * retries) and polls its state. Only a real comment section counts as success; lazy
+	 * placeholders such as Comix's "Comments load when you reach the end." keep it pending
+	 * while the watcher simulates reaching the end. Cookies/session are untouched.
+	 */
+	private fun startCommentsWatcher(view: WebView) {
+		val generation = ++commentsGeneration
+		errorView.isVisible = false
+		progressBar.isVisible = true
+		view.evaluateJavascript(commentsJs(generation), null)
+		fun poll(remaining: Int) {
+			view.postDelayed({
+				if (!panel.isVisible || generation != commentsGeneration) return@postDelayed
+				view.evaluateJavascript("window.__srCommentsState || 'pending'") { result ->
+					if (!panel.isVisible || generation != commentsGeneration) return@evaluateJavascript
+					when {
+						result?.contains("yes") == true -> {
+							progressBar.isVisible = false
+							errorView.isVisible = false
+						}
+						result?.contains("no") == true || remaining <= 0 -> {
+							progressBar.isVisible = false
+							errorText.text = context.getString(R.string.source_comments_not_found)
+							errorView.isVisible = true
+						}
+						else -> poll(remaining - 1)
+					}
+				}
+			}, 1000L)
+		}
+		poll(30)
+	}
+
 	fun close() {
+		commentsGeneration++
 		if (!panel.isVisible) return
 		onOpenChanged(false)
 		val width = panel.width.takeIf { it > 0 } ?: panel.layoutParams.width
@@ -384,68 +404,238 @@ class SourceCommentsPanel(
 	private companion object {
 
 		/**
-		 * Strips the site chrome around the comments and scrolls to the comment section, keeping
-		 * the site's own comment styling. Deliberately generic and best-effort: if nothing matches,
-		 * the chapter page simply shows as-is and the reader can scroll.
+		 * In-page comments watcher. Lazy comment systems (Comix loads only at chapter end,
+		 * Atsumaru behind a comment button / scroll sentinel) need the page driven to the
+		 * end before anything exists to isolate, so this repeatedly: clicks comment
+		 * toggles, scrolls every scrollable container to its bottom, and only isolates
+		 * once a real comment section (composer, comment items, sort controls, or an
+		 * explicit empty state) is present. Placeholders, icon buttons and recommendation
+		 * rails never count. Site styling and session cookies are preserved.
 		 */
-		val COMMENTS_JS = """
+		fun commentsJs(generation: Int): String = """
 			(function() {
 				try {
-					if (window.__srCommentsDone) {
-						var done = document.querySelector('[data-sr-comments]');
-						if (done) { done.scrollIntoView({block:'start'}); return 'yes'; }
+					var gen = $generation;
+					var existing = document.querySelector('[data-sr-comments]');
+					if (existing && window.__srCommentsState === 'yes') {
+						existing.scrollIntoView({block:'start'});
+						return 'yes';
 					}
-					var selectors = [
-						'#disqus_thread', '#disqus', 'iframe[src*="disqus.com"]',
-						'#comments', '#comment', '.comments-area', '.comment-section',
-						'[id*="comment" i]', '[class*="comment" i]',
-						'iframe[src*="facebook.com/plugins/comments"]',
-						'.fb-comments', '#cusdis_thread', '#remark42', '.utterances'
-					];
-					var target = null;
-					for (var i = 0; i < selectors.length && !target; i++) {
-						var els = document.querySelectorAll(selectors[i]);
-						for (var j = 0; j < els.length; j++) {
-							var r = els[j].getBoundingClientRect();
-							// Skip tiny buttons/badges that merely mention comments.
-							if (els[j].tagName === 'IFRAME' || r.height > 60 || els[j].children.length > 1) {
-								target = els[j]; break;
+					if (window.__srCommentsGen === gen && window.__srCommentsState === 'pending') {
+						return 'pending';
+					}
+					window.__srCommentsGen = gen;
+					window.__srCommentsState = 'pending';
+					var started = Date.now();
+					var clicked = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
+
+					function txt(el) { return ((el && el.textContent) || '').replace(/\s+/g, ' ').trim(); }
+					function meta(el) {
+						return ((el.id || '') + ' ' + (el.className && el.className.baseVal !== undefined ? el.className.baseVal : (el.className || '')) + ' ' +
+							(el.getAttribute && (el.getAttribute('data-testid') || '')) + ' ' +
+							(el.getAttribute && (el.getAttribute('aria-label') || ''))).toLowerCase();
+					}
+					function visible(el) {
+						if (!el || !el.getBoundingClientRect) return false;
+						var r = el.getBoundingClientRect();
+						var s = window.getComputedStyle ? getComputedStyle(el) : null;
+						return r.width > 40 && r.height > 24 && (!s || (s.display !== 'none' && s.visibility !== 'hidden'));
+					}
+					function isPlaceholder(t) {
+						return /comments? (load|will load|appear)|load when you reach|reach the end|scroll (down )?to (load|see|view).*comment/i.test(t);
+					}
+					function hasComposer(el) {
+						var fields = el.querySelectorAll('textarea,[contenteditable="true"],input[type="text"]');
+						for (var i = 0; i < fields.length; i++) {
+							var hint = ((fields[i].getAttribute('placeholder') || '') + ' ' + (fields[i].getAttribute('aria-label') || '')).toLowerCase();
+							if (/comment|reply|discuss|join|share your/.test(hint) || fields[i].tagName === 'TEXTAREA') return true;
+						}
+						return false;
+					}
+					function score(el) {
+						if (!visible(el)) return -999;
+						var tag = el.tagName;
+						if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return -999;
+						if (tag === 'IFRAME') {
+							return /disqus|facebook\.com\/plugins\/comments|cusdis|remark42|utterances/.test(el.src || '') ? 30 : -999;
+						}
+						var t = txt(el);
+						if (isPlaceholder(t) && t.length < 400) return -999;
+						var s = 0;
+						var m = meta(el);
+						if (/comment|discussion/.test(m)) s += 3;
+						if (/(^|\s)comments?\s*(\(\d+\))?(\s|:)/i.test(t.slice(0, 120))) s += 4;
+						if (hasComposer(el)) s += 7;
+						var items = el.querySelectorAll('[class*="comment" i],[id*="comment" i],[data-testid*="comment" i]');
+						var realItems = 0;
+						for (var i = 0; i < items.length; i++) {
+							if (items[i] !== el && visible(items[i]) && txt(items[i]).length > 8 &&
+								items[i].tagName !== 'BUTTON' && items[i].tagName !== 'A') realItems++;
+						}
+						s += Math.min(realItems, 6) * 2;
+						if (/\b(newest|oldest|best|top comments?|sort by)\b/i.test(t)) s += 3;
+						if (/\b(reply|replies)\b/i.test(t) && /\b(like|upvote|report|ago)\b/i.test(t)) s += 4;
+						if (/no comments? yet|be the first to comment|no discussion yet/i.test(t)) s += 8;
+						if (/sign in to comment|log in to comment|login to comment/i.test(t)) s += 6;
+						var r = el.getBoundingClientRect();
+						if (r.height > 140) s += 2;
+						if (r.height > 420) s += 2;
+						if (/continue reading|recommended|you may also like|more like this/i.test(t) && !hasComposer(el)) s -= 12;
+						var bigImgs = 0;
+						var imgs = el.querySelectorAll('img');
+						for (var j = 0; j < imgs.length; j++) {
+							var ir = imgs[j].getBoundingClientRect();
+							if (ir.width > 220 && ir.height > 300) bigImgs++;
+						}
+						if (bigImgs > 2) s -= 14;
+						return s;
+					}
+					function findComments() {
+						var seen = [];
+						var candidates = [];
+						function add(el) {
+							if (el && seen.indexOf(el) === -1) { seen.push(el); candidates.push(el); }
+						}
+						var selectors = [
+							'#disqus_thread', '#disqus', 'iframe[src*="disqus.com"]',
+							'#comments', '.comments-area', '.comment-section', '#cusdis_thread',
+							'#remark42', '.utterances', '.fb-comments',
+							'section[id*="comment" i]', 'section[class*="comment" i]',
+							'div[id*="comment" i]', 'div[class*="comment" i]',
+							'div[id*="discussion" i]', 'div[class*="discussion" i]',
+							'[data-testid*="comment" i]'
+						];
+						for (var i = 0; i < selectors.length; i++) {
+							var els = document.querySelectorAll(selectors[i]);
+							for (var j = 0; j < els.length; j++) add(els[j]);
+						}
+						var heads = document.querySelectorAll('h1,h2,h3,h4,[role="heading"]');
+						for (var k = 0; k < heads.length; k++) {
+							if (/^comments?\b/i.test(txt(heads[k]))) {
+								var node = heads[k];
+								for (var up = 0; up < 5 && node; up++) { add(node); node = node.parentElement; }
 							}
 						}
+						var fields = document.querySelectorAll('textarea,[contenteditable="true"]');
+						for (var f = 0; f < fields.length; f++) {
+							var hint = ((fields[f].getAttribute('placeholder') || '') + ' ' + (fields[f].getAttribute('aria-label') || '')).toLowerCase();
+							if (/comment|reply|discuss/.test(hint)) {
+								var n = fields[f];
+								for (var u = 0; u < 6 && n; u++) { add(n); n = n.parentElement; }
+							}
+						}
+						var best = null;
+						var bestScore = 7;
+						for (var c = 0; c < candidates.length; c++) {
+							var sc = score(candidates[c]);
+							if (sc > bestScore) { bestScore = sc; best = candidates[c]; }
+						}
+						return best;
 					}
-					if (!target) {
-						var heads = document.querySelectorAll('h1,h2,h3,h4,div,span');
-						for (var k = 0; k < heads.length; k++) {
-							var t = (heads[k].textContent || '').trim();
-							if (/^(comments?|discussion)$/i.test(t) && heads[k].children.length === 0) {
-								target = heads[k].closest('section,div') || heads[k];
+					function bestContainer(target) {
+						var chosen = target;
+						var node = target.parentElement;
+						for (var i = 0; i < 5 && node && node !== document.body; i++) {
+							var t = txt(node);
+							if (/continue reading|recommended|you may also like/i.test(t)) break;
+							if ((hasComposer(node) || /^comments?\b/i.test(t.slice(0, 120))) && score(node) >= 8) {
+								chosen = node;
+							}
+							node = node.parentElement;
+						}
+						return chosen;
+					}
+					function isolate(target) {
+						var rootEl = bestContainer(target);
+						var node = rootEl;
+						while (node && node !== document.body) {
+							var parent = node.parentElement;
+							if (parent) {
+								for (var i = 0; i < parent.children.length; i++) {
+									var sib = parent.children[i];
+									if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') {
+										sib.style.setProperty('display', 'none', 'important');
+									}
+								}
+							}
+							if (node.style) {
+								node.style.setProperty('overflow', 'visible', 'important');
+								node.style.setProperty('max-height', 'none', 'important');
+								node.style.setProperty('height', 'auto', 'important');
+								node.style.setProperty('max-width', '100%', 'important');
+								node.style.setProperty('transform', 'none', 'important');
+							}
+							node = parent;
+						}
+						rootEl.setAttribute('data-sr-comments', '1');
+						document.documentElement.style.setProperty('margin', '0', 'important');
+						if (document.body) document.body.style.setProperty('margin', '0', 'important');
+						setTimeout(function() {
+							rootEl.scrollIntoView({block:'start'});
+							window.scrollTo(0, 0);
+						}, 120);
+					}
+					function clickCommentToggles() {
+						var els = document.querySelectorAll('button,[role="button"],a');
+						for (var i = 0; i < els.length; i++) {
+							var el = els[i];
+							if (clicked && clicked.has(el)) continue;
+							var label = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' +
+								(el.getAttribute('data-testid') || '') + ' ' + meta(el) + ' ' + txt(el)).toLowerCase();
+							if (!/comment|discussion/.test(label)) continue;
+							if (/post|submit|send|login|log in|sign in|share|report|delete|edit/.test(label)) continue;
+							if (!visible(el)) continue;
+							if (clicked) clicked.add(el);
+							try { el.click(); } catch (e) {}
+						}
+					}
+					function scrollToEnd() {
+						var all = document.querySelectorAll('body,main,section,div');
+						var count = 0;
+						for (var i = 0; i < all.length && count < 40; i++) {
+							var el = all[i];
+							if (el.scrollHeight > el.clientHeight + 240 && el.clientHeight > 120) {
+								el.scrollTop = el.scrollHeight;
+								try { el.dispatchEvent(new Event('scroll', {bubbles:true})); } catch (e) {}
+								count++;
+							}
+						}
+						var h = Math.max(document.body ? document.body.scrollHeight : 0,
+							document.documentElement ? document.documentElement.scrollHeight : 0);
+						window.scrollTo(0, h);
+						try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
+						try { document.dispatchEvent(new Event('scroll')); } catch (e) {}
+						var placeholders = document.querySelectorAll('div,p,span,section');
+						for (var j = 0; j < placeholders.length; j++) {
+							if (isPlaceholder(txt(placeholders[j])) && txt(placeholders[j]).length < 200) {
+								placeholders[j].scrollIntoView({block:'end'});
 								break;
 							}
 						}
 					}
-					if (!target) return 'no';
-					// Isolate: hide everything that is not an ancestor of the comments,
-					// so chapter pages/header/ads never need scrolling past.
-					var node = target;
-					while (node && node !== document.body) {
-						var parent = node.parentElement;
-						if (parent) {
-							for (var m = 0; m < parent.children.length; m++) {
-								var sib = parent.children[m];
-								if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') {
-									sib.style.setProperty('display', 'none', 'important');
-								}
-							}
+					function tick() {
+						if (window.__srCommentsGen !== gen) return;
+						var target = null;
+						try { target = findComments(); } catch (e) {}
+						if (target) {
+							isolate(target);
+							window.__srCommentsState = 'yes';
+							return;
 						}
-						node = parent;
+						if (Date.now() - started > 24000) {
+							window.__srCommentsState = 'no';
+							return;
+						}
+						try { clickCommentToggles(); } catch (e) {}
+						try { scrollToEnd(); } catch (e) {}
+						setTimeout(tick, 700);
 					}
-					target.setAttribute('data-sr-comments', '1');
-					window.__srCommentsDone = true;
-					document.documentElement.style.setProperty('margin', '0', 'important');
-					document.body.style.setProperty('margin', '0', 'important');
-					setTimeout(function(){ target.scrollIntoView({block:'start'}); window.scrollTo(0,0); }, 100);
-					return 'yes';
-				} catch (e) { return 'no'; }
+					tick();
+					return 'pending';
+				} catch (e) {
+					window.__srCommentsState = 'no';
+					return 'no';
+				}
 			})();
 		""".trimIndent()
 	}

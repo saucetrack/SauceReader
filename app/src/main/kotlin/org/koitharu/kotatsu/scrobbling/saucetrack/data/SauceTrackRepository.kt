@@ -66,6 +66,14 @@ class SauceTrackRepository @Inject constructor(
 	@Volatile
 	private var listCache: Pair<Long, List<JSONObject>>? = null
 
+	/** Display name captured by one-tap connect, available before any loadUser() call. */
+	val connectedDisplayName: String?
+		get() = if (isAuthorized) {
+			storage[KEY_DISPLAY_NAME]?.takeIf { it.isNotBlank() } ?: cachedUser?.nickname
+		} else {
+			null
+		}
+
 	/** Where API keys are created; the sign-in flow itself is the paste-key screen. */
 	override val oauthUrl: String
 		get() = "$SITE_URL/settings"
