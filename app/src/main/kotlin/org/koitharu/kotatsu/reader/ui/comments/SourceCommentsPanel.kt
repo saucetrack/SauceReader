@@ -506,7 +506,9 @@ class SourceCommentsPanel(
 						if (!document.getElementById('sr-early-hide')) {
 							var st = document.createElement('style');
 							st.id = 'sr-early-hide';
-							st.textContent = 'html{visibility:hidden!important}';
+							// Opacity, not visibility: visibility:hidden is inherited and
+							// made every element fail the watcher's visible() check.
+							st.textContent = 'html{opacity:0!important}';
 							(document.head || document.documentElement).appendChild(st);
 						}
 					}
@@ -575,7 +577,9 @@ class SourceCommentsPanel(
 						if (!el || !el.getBoundingClientRect) return false;
 						var r = el.getBoundingClientRect();
 						var s = window.getComputedStyle ? getComputedStyle(el) : null;
-						return r.width > 40 && r.height > 24 && (!s || (s.display !== 'none' && s.visibility !== 'hidden'));
+						// Deliberately ignore visibility/opacity: the page is hidden
+						// (early-hide + alpha-0 preload) while we detect comments.
+						return r.width > 40 && r.height > 24 && (!s || s.display !== 'none');
 					}
 					function isPlaceholder(t) {
 						return /comments? (load|will load|appear)|load when you reach|reach the end|scroll (down )?to (load|see|view).*comment/i.test(t);
@@ -589,12 +593,13 @@ class SourceCommentsPanel(
 						return false;
 					}
 					function score(el) {
-						if (!visible(el)) return -999;
 						var tag = el.tagName;
-						if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return -999;
 						if (tag === 'IFRAME') {
+							// Comment iframes often start at 0 height before loading.
 							return /disqus|facebook\.com\/plugins\/comments|cusdis|remark42|utterances/.test(el.src || '') ? 30 : -999;
 						}
+						if (!visible(el)) return -999;
+						if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return -999;
 						var t = txt(el);
 						if (isPlaceholder(t) && t.length < 400) return -999;
 						var s = 0;
@@ -666,7 +671,35 @@ class SourceCommentsPanel(
 							var sc = score(candidates[c]);
 							if (sc > bestScore) { bestScore = sc; best = candidates[c]; }
 						}
-						return best;
+						if (best) return best;
+						// Fallback (the pre-strict behaviour that worked on MangaGeko
+						// etc.): after a short grace period for lazy systems to load,
+						// accept a substantial known-selector container even if it
+						// lacks composer/sort/reply signals. Placeholders, buttons
+						// and recommendation rails still never count.
+						if (Date.now() - started < 2800) return null;
+						var fallback = null;
+						var fallbackHeight = 60;
+						for (var d = 0; d < candidates.length; d++) {
+							var el = candidates[d];
+							var tag = el.tagName;
+							if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' ||
+								tag === 'TEXTAREA' || tag === 'SELECT') continue;
+							if (!/comment|discussion|disqus|cusdis|remark42|utterances|fb-comments/.test(meta(el)) &&
+								tag !== 'IFRAME') continue;
+							var t = txt(el);
+							if (isPlaceholder(t) && t.length < 400) continue;
+							if (/continue reading|recommended|you may also like|more like this/i.test(t) &&
+								!hasComposer(el)) continue;
+							var r = el.getBoundingClientRect();
+							if ((r.height > fallbackHeight || el.children.length > 1) && r.width > 40) {
+								if (r.height >= fallbackHeight) {
+									fallbackHeight = r.height;
+									fallback = el;
+								}
+							}
+						}
+						return fallback;
 					}
 					function bestContainer(target) {
 						var chosen = target;
@@ -706,8 +739,8 @@ class SourceCommentsPanel(
 						rootEl.setAttribute('data-sr-comments', '1');
 						var early = document.getElementById('sr-early-hide');
 						if (early) early.remove();
-						document.documentElement.style.setProperty('visibility', 'visible', 'important');
-						if (document.body) document.body.style.setProperty('visibility', 'visible', 'important');
+						document.documentElement.style.setProperty('opacity', '1', 'important');
+						if (document.body) document.body.style.setProperty('opacity', '1', 'important');
 						document.documentElement.style.setProperty('margin', '0', 'important');
 						if (document.body) document.body.style.setProperty('margin', '0', 'important');
 						setTimeout(function() {

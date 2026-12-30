@@ -11,17 +11,22 @@
 		android:layout_height="wrap_content"
 		android:orientation="vertical">
 
+		<ImageView
+			android:layout_width="96dp"
+			android:layout_height="96dp"
+			android:layout_gravity="center_horizontal"
+			android:layout_marginTop="24dp"
+			android:contentDescription="@string/saucetrack"
+			android:src="@drawable/sauce_icon" />
+
 		<TextView
 			android:id="@+id/textView_title"
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:layout_marginTop="8dp"
-			android:drawablePadding="@dimen/screen_padding"
+			android:layout_marginTop="12dp"
 			android:gravity="center_horizontal"
 			android:text="@string/saucetrack"
-			android:textAppearance="?attr/textAppearanceExpandedTitle"
-			app:drawableTint="?colorPrimary"
-			app:drawableTopCompat="@drawable/ic_saucetrack" />
+			android:textAppearance="?attr/textAppearanceExpandedTitle" />
 
 		<TextView
 			android:id="@+id/textView_subtitle"
