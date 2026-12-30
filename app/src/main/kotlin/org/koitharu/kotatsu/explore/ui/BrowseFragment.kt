@@ -2,6 +2,8 @@ package org.koitharu.kotatsu.explore.ui
 
 import android.os.Bundle
 import android.view.MenuItem
+import android.view.View
+import androidx.core.view.WindowInsetsCompat
 import androidx.appcompat.view.ActionMode
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -45,6 +47,16 @@ class BrowseFragment : ComposePageFragment() {
 		exploreFragment?.scrollToTop(smooth)
 	}
 
+	/**
+	 * Do not consume the insets: the embedded ExploreFragment needs the (nav-augmented)
+	 * bottom inset for its list padding, otherwise the last sources stay hidden behind
+	 * the floating bottom navigation pill and cannot be scrolled into view.
+	 */
+	override fun onApplyWindowInsets(v: View, insets: WindowInsetsCompat): WindowInsetsCompat {
+		super.onApplyWindowInsets(v, insets)
+		return insets
+	}
+
 	// Selection lives in the embedded ExploreFragment; Browse itself has no selectable list.
 	override fun onActionItemClicked(controller: ListSelectionController, mode: ActionMode?, item: MenuItem): Boolean = false
 
@@ -82,10 +94,11 @@ class BrowseFragment : ComposePageFragment() {
 
 	@Composable
 	private fun ExtensionsEntry() {
+		val bottomInset = pageInsets().bottom
 		Column(
 			modifier = Modifier
 				.fillMaxSize()
-				.padding(16.dp),
+				.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp + bottomInset),
 			verticalArrangement = Arrangement.spacedBy(12.dp),
 		) {
 			Text(

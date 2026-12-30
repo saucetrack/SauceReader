@@ -226,7 +226,9 @@ fun ExploreScreen(
 	val endPad = endInset + ListMarginEnd
 	val topPad = listSpacingNormal
 	val topPadPx = with(density) { topPad.roundToPx() }
-	val bottomPad = bottomInset + listSpacingNormal
+	// Safety floor: even if the nav-augmented inset fails to reach this screen (embedded
+	// in Browse), the last sources must scroll clear of the floating bottom nav pill.
+	val bottomPad = maxOf(bottomInset, 88.dp) + listSpacingNormal
 
 	var containerWidthPx by remember { mutableIntStateOf(0) }
 	val containerWidthDp = if (containerWidthPx > 0) {
