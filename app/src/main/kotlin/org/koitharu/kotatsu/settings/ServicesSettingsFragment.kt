@@ -141,7 +141,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	override fun onResume() {
 		super.onResume()
-		lifecycleScope.launch { autoTrackStore.load() }
+		lifecycleScope.launch { autoTrackEnqueuer.resume() }
 		refreshScrobblers()
 		discordStoreProblem.value = when {
 			discordAppClient.isAvailable -> null

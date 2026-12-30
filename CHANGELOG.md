@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Auto-track fixes: MangaUpdates/MyAnimeList scanning no longer stalls behind another tracker, exact matches with bracketed tracker notes (like "Book Eater (MKR)") now link automatically, and Track existing favourites now rescans Needs your pick with the improved matcher.
+
 ## 0.1.12 (2026-12-29)
 
 - Chapter upload dates now appear on sources that only show them when logged out (like MangaGeko): when a refresh comes back dateless while you're signed in, the chapter list is fetched once more without your login cookies and only the dates are merged. You stay signed in, and it can be turned off per source in source settings.

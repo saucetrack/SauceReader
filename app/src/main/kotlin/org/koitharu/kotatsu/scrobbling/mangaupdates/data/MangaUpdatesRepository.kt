@@ -120,7 +120,7 @@ class MangaUpdatesRepository @Inject constructor(
 				kind = record.getStringOrNull("type"),
 				year = record.getStringOrNull("year")?.toIntOrNull(),
 				chapters = record.optInt("latest_chapter").takeIf { it > 0 },
-				primaryTitles = listOf(title),
+				primaryTitles = listOfNotNull(title, hit.getStringOrNull("hit_title")).distinct(),
 				titles = listOfNotNull(title, hit.getStringOrNull("hit_title")).distinct(),
 			)
 		}

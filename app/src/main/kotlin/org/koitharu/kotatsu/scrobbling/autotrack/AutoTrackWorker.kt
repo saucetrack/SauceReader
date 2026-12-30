@@ -58,8 +58,16 @@ class AutoTrackWorker @AssistedInject constructor(
 
 	override suspend fun doWork(): Result {
 		store.load()
+		// One failing item (or one failing tracker) must not block the rest of the queue:
+		// each item is attempted once per run, failures retry on the next run, and later
+		// trackers still scan in this run.
+		val attempted = HashSet<Pair<Long, Int>>()
+		var hasRetryableFailure = false
 		while (true) {
-			val item = store.state.value.queue.firstOrNull() ?: return Result.success()
+			val item = store.state.value.queue.firstOrNull {
+				(it.mangaId to it.service) !in attempted
+			} ?: return if (hasRetryableFailure) Result.retry() else Result.success()
+			attempted += item.mangaId to item.service
 			val service = ScrobblerService.entries.find { it.id == item.service }
 			if (service == null || !settings.isAutoTrackOnFavouriteEnabled(service)) {
 				// Opted out (or unknown tracker) since queueing: drop quietly.
@@ -84,6 +92,7 @@ class AutoTrackWorker @AssistedInject constructor(
 				park(item.copy(attempts = attempts), Reason.FAILED, emptyList())
 				continue
 			}
+			hasRetryableFailure = true
 			store.update { state ->
 				state.copy(
 					queue = state.queue.map {
@@ -95,7 +104,8 @@ class AutoTrackWorker @AssistedInject constructor(
 					},
 				)
 			}
-			return Result.retry()
+			// Continue with the next item instead of returning retry immediately:
+			// a MangaUpdates failure must not stall MyAnimeList items queued behind it.
 		}
 	}
 
@@ -155,12 +165,18 @@ class AutoTrackWorker @AssistedInject constructor(
 			.map { it.withoutBracketNotes() }
 			.filter { it.isNotBlank() }
 			.distinct()
+		// Merge searches across the title and alt titles until an exact match appears:
+		// a first search returning only related entries must not hide the exact entry
+		// an alt-title search would have found.
 		var results = emptyList<ScrobblerManga>()
-		for (query in names.take(2)) {
-			call { results = scrobbler.findManga(query, 0, ScrobblerMangaType.MANGA) }
-			if (results.isNotEmpty()) break
+		for (query in names.take(3)) {
+			var found = emptyList<ScrobblerManga>()
+			call { found = scrobbler.findManga(query, 0, ScrobblerMangaType.MANGA) }
+			results = (results + found).distinctBy { it.id }
+			if (results.any { r -> names.any { isTitleMatch(it, r.primaryTitles) } }) break
 		}
-		when (val decision = decideAutoMatch(names, manga.authors, results)) {
+		val kinds = manga.tags.mapTo(HashSet()) { it.title.lowercase() }
+		when (val decision = decideAutoMatch(names, manga.authors, results, kinds)) {
 			is AutoMatchDecision.Confident -> {
 				val otherId = db.getScrobblingDao()
 					.findMangaIdByTarget(scrobbler.scrobblerService.id, decision.target.id)
@@ -270,9 +286,16 @@ fun decideAutoMatch(
 	names: List<String>,
 	authors: Set<String>,
 	results: List<ScrobblerManga>,
+	kinds: Set<String> = emptySet(),
 ): AutoMatchDecision {
 	val distinct = results.distinctBy { it.id }
-	val exact = distinct.filter { r -> names.any { isTitleMatch(it, r.primaryTitles) } }
+	var exact = distinct.filter { r -> names.any { isTitleMatch(it, r.primaryTitles) } }
+	// Several exact titles: the comic's format tag (manhwa/manhua/manga) breaks the tie
+	// when exactly one exact entry has that kind (e.g. "Book Eater" manhwa 2021).
+	if (exact.size > 1 && kinds.isNotEmpty()) {
+		val byKind = exact.filter { it.kind?.lowercase() in kinds }
+		if (byKind.size == 1) exact = byKind
+	}
 	val related = distinct.filter { r ->
 		r in exact || isTitleRelated(names, r.titles + r.name)
 	}

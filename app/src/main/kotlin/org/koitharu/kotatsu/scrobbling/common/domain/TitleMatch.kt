@@ -19,9 +19,11 @@ internal fun String.normalizedTitle(): String = Normalizer.normalize(this, Norma
 
 /** Whether [query] names the same work as any of a tracker entry's [titles]. Drives each tracker's best-match flag. */
 fun isTitleMatch(query: String, titles: Iterable<String?>): Boolean {
-	val normalized = query.normalizedTitle()
+	// Trackers append bracketed notes to primary titles ("Book Eater (MKR)" on MangaUpdates);
+	// the note is not part of the work's name, so it must not defeat an exact match.
+	val normalized = query.withoutBracketNotes().normalizedTitle()
 	if (normalized.isEmpty()) return false
-	return titles.any { it != null && it.normalizedTitle() == normalized }
+	return titles.any { it != null && it.withoutBracketNotes().normalizedTitle() == normalized }
 }
 
 /** "(Omnibus Edition)", "[Official]", "（作者）": notes sites add to titles, which tracker searches find nothing for. */

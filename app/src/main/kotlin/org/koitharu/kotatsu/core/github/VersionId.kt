@@ -9,6 +9,8 @@ data class VersionId(
 	val build: Int,
 	val variantType: String,
 	val variantNumber: Int,
+	/** Fourth component for hotfixes (0.1.12.1); 0 for normal three-part versions. */
+	val patch: Int = 0,
 ) : Comparable<VersionId> {
 
 	override fun compareTo(other: VersionId): Int {
@@ -21,6 +23,10 @@ data class VersionId(
 			return diff
 		}
 		diff = build.compareTo(other.build)
+		if (diff != 0) {
+			return diff
+		}
+		diff = patch.compareTo(other.patch)
 		if (diff != 0) {
 			return diff
 		}
@@ -64,5 +70,6 @@ fun VersionId(versionName: String): VersionId {
 		build = parts.getOrNull(2)?.toIntOrNull() ?: 0,
 		variantType = variant.filter(Char::isLetter),
 		variantNumber = variant.filter(Char::isDigit).toIntOrNull() ?: 0,
+		patch = parts.getOrNull(3)?.toIntOrNull() ?: 0,
 	)
 }

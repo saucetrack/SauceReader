@@ -13,6 +13,7 @@ class AutoMatchDecisionTest {
 		primary: List<String> = listOf(name),
 		titles: List<String> = primary,
 		author: String? = null,
+		kind: String? = null,
 	) = ScrobblerManga(
 		id = id,
 		name = name,
@@ -23,6 +24,7 @@ class AutoMatchDecisionTest {
 		primaryTitles = primary,
 		titles = titles,
 		author = author,
+		kind = kind,
 	)
 
 	@Test
@@ -102,5 +104,37 @@ class AutoMatchDecisionTest {
 			AutoTrackItem.Reason.NOT_FOUND,
 			(decision as AutoMatchDecision.NeedsPick).reason,
 		)
+	}
+
+	@Test
+	fun `bracketed tracker note still exact matches`() {
+		// MangaUpdates lists it as "Book Eater (MKR)"; the note is not part of the title.
+		val decision = decideAutoMatch(
+			names = listOf("Book Eater"),
+			authors = emptySet(),
+			results = listOf(
+				entry(1, "Book Eater (MKR)", kind = "Manhwa"),
+				entry(2, "Book Eater 4-koma", kind = "Manhwa"),
+				entry(3, "Eater", kind = "Manga"),
+			),
+			kinds = setOf("manhwa"),
+		)
+		assertTrue(decision is AutoMatchDecision.Confident)
+		assertEquals(1L, (decision as AutoMatchDecision.Confident).target.id)
+	}
+
+	@Test
+	fun `exact title kind tiebreak`() {
+		val decision = decideAutoMatch(
+			names = listOf("Book Eater"),
+			authors = emptySet(),
+			results = listOf(
+				entry(1, "Book Eater", kind = "Manga"),
+				entry(2, "Book Eater", kind = "Manhwa"),
+			),
+			kinds = setOf("manhwa"),
+		)
+		assertTrue(decision is AutoMatchDecision.Confident)
+		assertEquals(2L, (decision as AutoMatchDecision.Confident).target.id)
 	}
 }

@@ -155,10 +155,21 @@ class AutoTrackEnqueuer @Inject constructor(
 			addedCount = fresh.size
 			if (fresh.isNotEmpty()) state.copy(queue = state.queue + fresh) else state
 		}
-		if (addedCount > 0) {
+		// Start the worker whenever anything is queued, not only when this call added
+		// items: already-queued pairs (dedupe) must not sit forever if an earlier run
+		// was cancelled or exhausted its retries before draining them.
+		if (store.state.value.queue.isNotEmpty()) {
 			AutoTrackWorker.start(workManager)
 		}
 		return addedCount
+	}
+
+	/** Restarts draining if items are queued (e.g. Services screen opened after an update). */
+	suspend fun resume() {
+		store.load()
+		if (store.state.value.queue.isNotEmpty()) {
+			AutoTrackWorker.start(workManager)
+		}
 	}
 
 	suspend fun enqueueMangas(mangas: Collection<Manga>) =
@@ -180,13 +191,38 @@ class AutoTrackEnqueuer @Inject constructor(
 		val favourites = db.getFavouritesDao().findAll()
 			.distinctBy { it.manga.id }
 			.map { AutoTrackSeed(it.manga.id, it.manga.title, it.manga.coverUrl) }
+		val favouriteIds = favourites.mapTo(HashSet()) { it.mangaId }
 		var queued = 0
 		for (service in targets) {
 			val linked = db.getScrobblingDao().findMangaIds(service.id).toHashSet()
+			// Explicit rescan: needs-pick items for this tracker go back through the
+			// matcher (it may have improved since they parked, e.g. bracketed titles).
+			// Dismissed comics are gone from needs-pick, so they stay dismissed.
+			var requeued = 0
+			store.update { state ->
+				val rescan = state.needsPick.filter {
+					it.service == service.id && it.mangaId in favouriteIds && it.mangaId !in linked
+				}
+				requeued = rescan.size
+				if (rescan.isEmpty()) {
+					state
+				} else {
+					state.copy(
+						queue = state.queue + rescan.map {
+							it.copy(attempts = 0, candidates = emptyList(), reason = null)
+						},
+						needsPick = state.needsPick - rescan.toSet(),
+					)
+				}
+			}
+			queued += requeued
 			queued += enqueue(
 				favourites.filter { it.mangaId !in linked },
 				onlyServices = listOf(service),
 			)
+		}
+		if (store.state.value.queue.isNotEmpty()) {
+			AutoTrackWorker.start(workManager)
 		}
 		return queued
 	}

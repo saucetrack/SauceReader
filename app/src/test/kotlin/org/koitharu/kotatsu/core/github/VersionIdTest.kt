@@ -54,4 +54,11 @@ class VersionIdTest {
 		assertTrue(version.minor >= 0)
 		assertTrue(version.build >= 0)
 	}
+
+	@Test
+	fun testHotfixVersionCompare() {
+		assertTrue(VersionId("0.1.12") < VersionId("0.1.12.1"))
+		assertTrue(VersionId("0.1.12.1") < VersionId("0.1.13"))
+		assertTrue(VersionId("0.1.12.1").isStable)
+	}
 }
