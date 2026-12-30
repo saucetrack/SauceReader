@@ -313,6 +313,7 @@ class SettingsActivity :
 			AppRouter.ACTION_SUGGESTIONS -> SuggestionsSettingsFragment()
 			AppRouter.ACTION_TRACKER -> TrackerSettingsFragment()
 			AppRouter.ACTION_BULK_TRACK -> BulkTrackFragment()
+			AppRouter.ACTION_SERVICES -> ServicesSettingsFragment()
 			AppRouter.ACTION_SYNC -> SyncFeature.createSettingsFragment()
 			AppRouter.ACTION_SOURCES -> ExtensionsSettingsFragment()
 			AppRouter.ACTION_PROXY -> ProxySettingsFragment()

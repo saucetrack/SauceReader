@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import org.koitharu.kotatsu.core.ui.util.showSnackbarSafely
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,7 +49,9 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.scrobbling.discord.data.DiscordAppClient
-import org.koitharu.kotatsu.scrobbling.sync.TrackerSyncImport
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import org.koitharu.kotatsu.scrobbling.sync.TrackerSyncImportWorker
 import org.koitharu.kotatsu.reader.ui.eyeReminderDuration
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.ChoiceDialog
@@ -83,7 +84,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	lateinit var autoTrackEnqueuer: AutoTrackEnqueuer
 
 	@Inject
-	lateinit var trackerSyncImport: TrackerSyncImport
+	lateinit var workManager: WorkManager
 
 	/** Progress line for the sync/import rows; null shows their normal summaries. */
 	private val trackerSyncStatus = MutableStateFlow<String?>(null)
@@ -154,8 +155,12 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		}
 	}
 
+	private var observingSyncWork = false
+	private var lastSyncWorkId: String? = null
+
 	override fun onResume() {
 		super.onResume()
+		observeSyncWork()
 		lifecycleScope.launch { autoTrackEnqueuer.resume() }
 		refreshScrobblers()
 		discordStoreProblem.value = when {
@@ -222,33 +227,57 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	private fun syncTrackersNow() {
 		if (trackerSyncBusy.value) return
-		trackerSyncBusy.value = true
+		// Background work: leaving Settings or the app no longer stops the run.
+		TrackerSyncImportWorker.start(workManager, TrackerSyncImportWorker.MODE_SYNC)
+	}
+
+	/** Reflects the background sync/import run in the rows while Settings is open. */
+	private fun observeSyncWork() {
+		if (observingSyncWork) return
+		observingSyncWork = true
 		lifecycleScope.launch {
-			try {
-				val result = trackerSyncImport.syncTrackers { done, total ->
-					trackerSyncStatus.value = getString(R.string.sync_trackers_running, done, total)
+			TrackerSyncImportWorker.observe(workManager).collect { infos ->
+				val info = infos.lastOrNull()
+				if (info == null) {
+					trackerSyncBusy.value = false
+					trackerSyncStatus.value = null
+					return@collect
 				}
-				trackerSyncStatus.value = null
-				if (!isAdded) return@launch
-				showSnackbarSafely(
-					if (result.total == 0) {
-						getString(R.string.sync_trackers_none)
-					} else {
-						getString(
-							R.string.sync_trackers_done,
-							result.refreshed,
-							result.updated,
-							result.failed,
-						)
-					},
-				)
-			} catch (e: CancellationException) {
-				throw e
-			} catch (e: Exception) {
-				trackerSyncStatus.value = null
-				if (isAdded) showSnackbarSafely(e.getDisplayMessage(resources))
-			} finally {
-				trackerSyncBusy.value = false
+				when (info.state) {
+					WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+						trackerSyncBusy.value = true
+						trackerSyncStatus.value = getString(R.string.sync_trackers_waiting)
+					}
+
+					WorkInfo.State.RUNNING -> {
+						trackerSyncBusy.value = true
+						val done = info.progress.getInt(TrackerSyncImportWorker.KEY_DONE, 0)
+						val total = info.progress.getInt(TrackerSyncImportWorker.KEY_TOTAL, 0)
+						val isImport = info.progress.getString(TrackerSyncImportWorker.KEY_MODE) ==
+							TrackerSyncImportWorker.MODE_IMPORT
+						trackerSyncStatus.value = if (total > 0) {
+							getString(
+								if (isImport) R.string.import_saucetracker_running
+								else R.string.sync_trackers_running,
+								done, total,
+							)
+						} else {
+							getString(R.string.sync_trackers_waiting)
+						}
+					}
+
+					else -> {
+						val wasBusy = trackerSyncBusy.value
+						trackerSyncBusy.value = false
+						trackerSyncStatus.value = null
+						// Completion summary once, if the run finished while watching.
+						if (wasBusy && lastSyncWorkId != info.id.toString() && isAdded) {
+							lastSyncWorkId = info.id.toString()
+							info.outputData.getString(TrackerSyncImportWorker.KEY_SUMMARY)
+								?.let { showSnackbarSafely(it) }
+						}
+					}
+				}
 			}
 		}
 	}
@@ -273,34 +302,7 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 
 	private fun importSauceTracker() {
 		if (trackerSyncBusy.value) return
-		trackerSyncBusy.value = true
-		lifecycleScope.launch {
-			try {
-				val result = trackerSyncImport.importFromSauceTracker { done, total ->
-					trackerSyncStatus.value =
-						getString(R.string.import_saucetracker_running, done, total)
-				}
-				trackerSyncStatus.value = null
-				if (!isAdded) return@launch
-				showSnackbarSafely(
-					getString(
-						R.string.import_saucetracker_done,
-						result.imported,
-						result.needsPick,
-						result.notFound,
-						result.alreadyHere,
-						result.remaining,
-					),
-				)
-			} catch (e: CancellationException) {
-				throw e
-			} catch (e: Exception) {
-				trackerSyncStatus.value = null
-				if (isAdded) showSnackbarSafely(e.getDisplayMessage(resources))
-			} finally {
-				trackerSyncBusy.value = false
-			}
-		}
+		TrackerSyncImportWorker.start(workManager, TrackerSyncImportWorker.MODE_IMPORT)
 	}
 
 	private fun handleScrobblerClick(service: ScrobblerService) {

@@ -1586,6 +1586,7 @@
 	<string name="saucetracker_recommendations">Recommended by SauceTracker</string>
 	<string name="sync_trackers_now">Sync trackers now</string>
 	<string name="sync_trackers_now_summary">Refresh every linked title from SauceTracker, MangaUpdates and MyAnimeList; progress only ever moves forward</string>
+	<string name="sync_trackers_waiting">Working in the background…</string>
 	<string name="sync_trackers_running">Syncing trackers… %1$d of %2$d</string>
 	<string name="sync_trackers_done">Synced %1$d linked titles, %2$d updated, %3$d failed</string>
 	<string name="sync_trackers_none">No connected tracker has linked titles yet</string>

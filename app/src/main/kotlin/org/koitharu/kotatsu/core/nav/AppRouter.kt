@@ -856,6 +856,10 @@ class AppRouter private constructor(
             Intent(context, SettingsActivity::class.java)
                 .setAction(ACTION_BULK_TRACK)
 
+        fun servicesSettingsIntent(context: Context) =
+            Intent(context, SettingsActivity::class.java)
+                .setAction(ACTION_SERVICES)
+
         fun syncSettingsIntent(context: Context) =
             Intent(context, SettingsActivity::class.java)
                 .setAction(ACTION_SYNC)
@@ -931,6 +935,7 @@ class AppRouter private constructor(
         const val ACTION_SUGGESTIONS = "${BuildConfig.APPLICATION_ID}.action.MANAGE_SUGGESTIONS"
         const val ACTION_TRACKER = "${BuildConfig.APPLICATION_ID}.action.MANAGE_TRACKER"
         const val ACTION_BULK_TRACK = "${BuildConfig.APPLICATION_ID}.action.BULK_TRACK"
+        const val ACTION_SERVICES = "${BuildConfig.APPLICATION_ID}.action.MANAGE_SERVICES"
         const val KEY_BULK_PICK = "bulk_pick"
         const val KEY_NEEDS_PICK = "needs_pick"
         const val ACTION_SYNC = "${BuildConfig.APPLICATION_ID}.action.MANAGE_SYNC"
