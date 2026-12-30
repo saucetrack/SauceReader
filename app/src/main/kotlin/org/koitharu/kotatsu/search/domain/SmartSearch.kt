@@ -79,8 +79,10 @@ object SmartSearch {
 			.filter { it.key.isNotEmpty() }
 			.map { (key, groupCopies) ->
 				val ranked = groupCopies.sortedWith(
-					compareByDescending<SmartSearchCopy> { it.chapterCount?.takeIf { c -> c > 0 } ?: -1 }
-						.thenBy { it.isUnhealthy }
+					// Health first: an unhealthy copy never ranks first (or above any
+					// healthy copy) however many chapters it claims to have.
+					compareBy<SmartSearchCopy> { it.isUnhealthy }
+						.thenByDescending { it.chapterCount?.takeIf { c -> c > 0 } ?: -1 }
 						.thenByDescending { it.isPinnedSource }
 						.thenByDescending { it.item.manga.rating },
 				)
@@ -89,6 +91,7 @@ object SmartSearch {
 			.sortedWith(
 				compareByDescending<SmartSearchGroup> { it.key == normalizedQuery }
 					.thenByDescending { it.key.startsWith(normalizedQuery) && normalizedQuery.isNotEmpty() }
+					.thenBy { it.best.isUnhealthy }
 					.thenByDescending { it.best.chapterCount?.takeIf { c -> c > 0 } ?: -1 }
 					.thenByDescending { it.copies.size },
 			)

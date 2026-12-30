@@ -70,7 +70,11 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 			postErrorNotification(e)
 			return Result.failure()
 		}
-		tempFile.delete()
+		// With no SAF folder picked the backup stays in the app folder the temp file was written
+		// to, so the temp file IS the backup and must not be deleted here.
+		if (outputUri.scheme != "file" || outputUri.path != tempFile.absolutePath) {
+			tempFile.delete()
+		}
 		externalBackupStorage.trim(settings.periodicalBackupMaxCount)
 		postCompletionNotification(outputUri)
 		return Result.success()
@@ -148,7 +152,8 @@ class PeriodicalBackupWorker @AssistedInject constructor(
 
 		override suspend fun schedule() {
 			val frequencyMillis = settings.periodicalBackupFrequencyMillis
-			if (frequencyMillis <= 0L || settings.periodicalBackupDirectory == null) {
+			// No SAF folder is fine: ExternalBackupStorage falls back to the app backup folder.
+			if (frequencyMillis <= 0L) {
 				return unschedule()
 			}
 			val constraints = Constraints.Builder()

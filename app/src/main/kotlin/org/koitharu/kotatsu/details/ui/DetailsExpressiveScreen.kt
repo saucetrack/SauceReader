@@ -41,9 +41,12 @@ import org.koitharu.kotatsu.core.prefs.DetailsUiMode
 import org.koitharu.kotatsu.core.ui.widgets.ChipsView
 import org.koitharu.kotatsu.core.util.ext.mangaSourceExtra
 import org.koitharu.kotatsu.details.data.MangaDetails
+import org.koitharu.kotatsu.details.domain.UpcomingEstimator
 import org.koitharu.kotatsu.details.ui.model.HistoryInfo
 import org.koitharu.kotatsu.list.ui.model.MangaListModel
+import org.koitharu.kotatsu.mihon.model.normalizeUploadDate
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.parsers.model.MangaState
 import org.koitharu.kotatsu.parsers.model.MangaTag
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingInfo
 
@@ -99,6 +102,22 @@ fun DetailsExpressiveScreen(
 	actions: DetailsExpressiveActions,
 ) {
 	val manga = details?.toManga()
+
+	// Estimated next release from the best-dated branch's upload cadence; null when
+	// the cadence is too irregular (or the series is finished) to predict.
+	val estimatedNextReleaseMillis = remember(details) {
+		if (details == null || !details.isLoaded) {
+			null
+		} else if (manga?.state == MangaState.FINISHED || manga?.state == MangaState.ABANDONED) {
+			null
+		} else {
+			val branchDates = details.chapters.values
+				.map { branch -> branch.map { normalizeUploadDate(it.uploadDate) }.filter { it > 0L } }
+				.maxByOrNull { it.size }
+				.orEmpty()
+			UpcomingEstimator.estimate(branchDates)?.nextReleaseMillis
+		}
+	}
 
 	val scheme = MaterialTheme.colorScheme
 	val accentColor = scheme.primary
@@ -170,6 +189,7 @@ fun DetailsExpressiveScreen(
 			ProgressCard(
 				historyInfo = historyInfo,
 				isLoading = isLoading,
+				estimatedNextReleaseMillis = estimatedNextReleaseMillis,
 				accent = accentColor,
 				modifier = if (centered) {
 					Modifier

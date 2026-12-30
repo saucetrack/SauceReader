@@ -21,6 +21,10 @@ abstract class ScrobblingDao {
 	@Query("SELECT * FROM scrobblings WHERE manga_id = :mangaId")
 	abstract suspend fun findAll(mangaId: Long): List<ScrobblingEntity>
 
+	/** Every tracker link — the library-wide duplicate scan groups favourites sharing one. */
+	@Query("SELECT * FROM scrobblings")
+	abstract suspend fun findAllLinks(): List<ScrobblingEntity>
+
 	/**
 	 * Other manga linked to the very same remote entry on the same tracker — a definite duplicate,
 	 * whatever the titles happen to look like. Mirrors mihon's `track_dupes` CTE.

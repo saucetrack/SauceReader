@@ -22,7 +22,7 @@ import org.koitharu.kotatsu.scrobbling.common.ui.config.ScrobblerConfigActivity
 import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceTrackRepository
 import javax.inject.Inject
 
-private const val CONNECT_URL = "https://sauce-track.vercel.app/connect?app=saucereader"
+private const val CONNECT_URL = "https://saucetracker.vercel.app/connect?app=saucereader"
 
 /**
  * SauceTracker sign-in: one-tap connect only. The site hands back a single-use code through

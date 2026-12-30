@@ -35,6 +35,7 @@ import org.koitharu.kotatsu.core.prefs.ReaderAnimation
 import org.koitharu.kotatsu.core.prefs.ReaderBackground
 import org.koitharu.kotatsu.core.prefs.ReaderMode
 import org.koitharu.kotatsu.parsers.util.names
+import org.koitharu.kotatsu.reader.ui.comments.SourceCommentsPrefs
 import org.koitharu.kotatsu.settings.reader.ReaderBarSettingsFragment
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.BaseComposeSettingsFragment
@@ -158,6 +159,11 @@ private fun ReaderScreen(
 	var pagesNumbers by rememberBooleanPref(AppSettings.KEY_PAGES_NUMBERS, false)
 	var titleTapToRead by rememberBooleanPref(AppSettings.KEY_TITLE_TAP_TO_READ, false)
 	var checkDuplicates by rememberBooleanPref(AppSettings.KEY_CHECK_DUPLICATES, true)
+	var sourceComments by rememberBooleanPref(SourceCommentsPrefs.KEY_ENABLED, true)
+	var sourceCommentsSize by rememberIntPref(
+		SourceCommentsPrefs.KEY_BUBBLE_SIZE_DP,
+		SourceCommentsPrefs.DEFAULT_BUBBLE_SIZE_DP,
+	)
 
 	val isWebtoonMode = readerMode == ReaderMode.WEBTOON.name
 
@@ -324,6 +330,38 @@ private fun ReaderScreen(
 						icon = R.drawable.ic_zoom_out_map,
 						shape = pos.shape,
 						enabled = bubbleZoom || guidedReading,
+					)
+				}
+			}
+		}
+		item { Spacer(Modifier.height(8.dp).fillMaxWidth()) }
+		item {
+			SettingsGroup(title = stringResource(R.string.source_comments)) {
+				item { pos ->
+					SwitchSettingsItem(
+						title = stringResource(R.string.source_comments),
+						subtitle = stringResource(R.string.source_comments_summary),
+						checked = sourceComments,
+						onCheckedChange = { sourceComments = it },
+						icon = R.drawable.ic_speech_bubble,
+						shape = pos.shape,
+					)
+				}
+				item { pos ->
+					SliderSettingsItem(
+						title = stringResource(R.string.source_comments_size),
+						value = sourceCommentsSize.coerceIn(
+							SourceCommentsPrefs.MIN_BUBBLE_SIZE_DP,
+							SourceCommentsPrefs.MAX_BUBBLE_SIZE_DP,
+						),
+						valueFrom = SourceCommentsPrefs.MIN_BUBBLE_SIZE_DP,
+						valueTo = SourceCommentsPrefs.MAX_BUBBLE_SIZE_DP,
+						stepSize = 4,
+						unitSuffix = "dp",
+						onValueChange = { sourceCommentsSize = it },
+						icon = R.drawable.ic_zoom_out_map,
+						shape = pos.shape,
+						enabled = sourceComments,
 					)
 				}
 			}

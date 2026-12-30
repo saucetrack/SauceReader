@@ -40,6 +40,8 @@ import org.koitharu.kotatsu.list.ui.model.MangaCompactListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaSource
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceRecommendation
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceTrackerExtraApi
 import org.koitharu.kotatsu.settings.sources.catalog.ExtensionStoreManager
 import org.koitharu.kotatsu.suggestions.domain.SuggestionRepository
 import javax.inject.Inject
@@ -52,6 +54,7 @@ class ExploreViewModel @Inject constructor(
 	private val sourcesRepository: MangaSourcesRepository,
 	private val shortcutManager: AppShortcutManager,
 	private val extensionStoreManager: ExtensionStoreManager,
+	private val sauceTrackerApi: SauceTrackerExtraApi,
 ) : BaseViewModel() {
 
 	val layout = settings.observeAsStateFlow(
@@ -82,6 +85,9 @@ class ExploreViewModel @Inject constructor(
 		key = AppSettings.KEY_SUGGESTIONS,
 		valueProducer = { isSuggestionsEnabled },
 	)
+
+	/** SauceTracker picks for the Browse rail; empty (rail hidden) on any failure. */
+	val recommendations = kotlinx.coroutines.flow.MutableStateFlow<List<SauceRecommendation>>(emptyList())
 
 	val onActionDone = MutableEventFlow<ReversibleAction>()
 	val onShowSuggestionsTip = MutableEventFlow<Unit>()
@@ -126,6 +132,13 @@ class ExploreViewModel @Inject constructor(
 	init {
 		launchJob(Dispatchers.IO) {
 			extensionStoreManager.initialize()
+		}
+		launchJob(Dispatchers.IO) {
+			// Fail silently: Browse must never show an error for a recommendations outage.
+			recommendations.value = org.koitharu.kotatsu.parsers.util.runCatchingCancellable {
+				sauceTrackerApi.recommendations()
+			}
+				.getOrDefault(emptyList())
 		}
 		launchJob(Dispatchers.Default) {
 			// Ensure extensions are loaded so the source list is populated.

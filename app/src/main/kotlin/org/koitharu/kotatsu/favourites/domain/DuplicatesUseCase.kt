@@ -30,6 +30,24 @@ class MangaDuplicate(
 )
 
 /**
+ * One set of favourites that look like the same series, from [DuplicatesUseCase.scanLibrary].
+ * Entries are ordered keeper-first: the copy worth keeping (furthest read, then most chapters)
+ * leads, but the user always confirms — and can pick a different keeper — before anything merges.
+ *
+ * @param hasSharedTracker true when at least two entries are linked to the same remote tracker
+ * entry, which is proof rather than a title guess
+ */
+class DuplicateGroup(
+	val entries: List<MangaDuplicate>,
+	val hasSharedTracker: Boolean,
+) {
+
+	/** Stable identity for UI state while the group is on screen. */
+	val key: String
+		get() = entries.map { it.manga.id }.sorted().joinToString(",")
+}
+
+/**
  * Finds favourites that are probably the same series as [manga], ported from mihon's
  * `GetDuplicateLibraryManga`. Two independent signals:
  *
@@ -104,6 +122,91 @@ class DuplicatesUseCase @Inject constructor(
 	}
 
 	/**
+	 * Library-wide version of [invoke]: every favourite grouped with the ones that look like the
+	 * same series, for the merge-duplicates sheet. Suggestions only — nothing here merges.
+	 *
+	 * Grouping is stricter than the add-time check, because a wrong group invites merging two
+	 * different series: titles must match exactly once normalized (no containment, so a sequel
+	 * whose name extends the original stays separate), alternative titles count, and prose never
+	 * groups with comics. A shared tracker link groups regardless of title, same as [invoke].
+	 * Groups are transitive — if A matches B by title and B matches C by tracker, all three are
+	 * one group — so the user sees the whole tangle at once.
+	 */
+	suspend fun scanLibrary(): List<DuplicateGroup> {
+		val rowsByManga = db.getFavouritesDao().findAllWithCategories().groupBy { it.manga.id }
+		if (rowsByManga.size < 2) {
+			return emptyList()
+		}
+		val mangaById = rowsByManga.mapValues { (_, rows) -> rows.first().toManga() }
+		val unionFind = UnionFind(mangaById.keys)
+		// Exact normalized-title matches, keyed by kind so a novel never groups with its manga.
+		val firstByTitle = HashMap<Pair<Boolean, String>, Long>()
+		for (manga in mangaById.values) {
+			for (title in manga.allTitles()) {
+				val normalized = title.normalizeTitle()
+				if (normalized.length < MIN_NORMALIZED_LENGTH) {
+					continue
+				}
+				val key = manga.isEpub to normalized
+				val first = firstByTitle.putIfAbsent(key, manga.id)
+				if (first != null) {
+					unionFind.union(first, manga.id)
+				}
+			}
+		}
+		// Shared tracker links: same remote entry on the same tracker.
+		val trackerLinkedIds = HashSet<Long>()
+		val linksByTarget = db.getScrobblingDao().findAllLinks()
+			.filter { it.mangaId in mangaById }
+			.groupBy { it.scrobbler to it.targetId }
+		for (links in linksByTarget.values) {
+			val ids = links.map { it.mangaId }.distinct()
+			if (ids.size < 2) {
+				continue
+			}
+			// Still split by kind: a prose and a comic entry linked to one tracker record are a
+			// linking mistake to surface separately, not a merge to offer.
+			for ((_, sameKind) in ids.groupBy { mangaById.getValue(it).isEpub }) {
+				if (sameKind.size < 2) {
+					continue
+				}
+				trackerLinkedIds.addAll(sameKind)
+				for (id in sameKind.drop(1)) {
+					unionFind.union(sameKind.first(), id)
+				}
+			}
+		}
+		val groupedIds = mangaById.keys.groupBy { unionFind.find(it) }.values.filter { it.size >= 2 }
+		if (groupedIds.isEmpty()) {
+			return emptyList()
+		}
+		val chaptersDao = db.getChaptersDao()
+		val historyDao = db.getHistoryDao()
+		return groupedIds.map { ids ->
+			val entries = ids.map { id ->
+				val manga = mangaById.getValue(id)
+				MangaDuplicate(
+					manga = manga,
+					chaptersCount = chaptersDao.count(id),
+					categories = rowsByManga.getValue(id).mapNotNull { row ->
+						row.categories.singleOrNull()?.takeIf { it.deletedAt == 0L }?.title
+					}.distinct(),
+					progress = historyDao.find(id)?.percent ?: PROGRESS_NONE,
+					canReplace = !manga.source.isLocal,
+				)
+			}.sortedWith(
+				compareByDescending<MangaDuplicate> { it.progress }
+					.thenByDescending { it.chaptersCount }
+					.thenBy { it.manga.source.isLocal },
+			)
+			DuplicateGroup(
+				entries = entries,
+				hasSharedTracker = ids.count { it in trackerLinkedIds } >= 2,
+			)
+		}.sortedBy { it.entries.first().manga.title.lowercase() }
+	}
+
+	/**
 	 * Chapters known for [manga] without asking the network, or `null` when nothing is stored yet.
 	 * Used to show a count immediately while [fetchChaptersCount] catches up.
 	 */
@@ -142,6 +245,38 @@ class DuplicatesUseCase @Inject constructor(
 		for (c in this@normalizeTitle) {
 			if (c.isLetterOrDigit()) {
 				append(c.lowercaseChar())
+			}
+		}
+	}
+
+	/** Disjoint-set over favourite ids, so title and tracker matches chain into one group. */
+	private class UnionFind(ids: Collection<Long>) {
+
+		private val parent = HashMap<Long, Long>(ids.size).apply {
+			for (id in ids) {
+				put(id, id)
+			}
+		}
+
+		fun find(id: Long): Long {
+			var root = id
+			while (parent.getValue(root) != root) {
+				root = parent.getValue(root)
+			}
+			var current = id
+			while (parent.getValue(current) != root) {
+				val next = parent.getValue(current)
+				parent[current] = root
+				current = next
+			}
+			return root
+		}
+
+		fun union(a: Long, b: Long) {
+			val rootA = find(a)
+			val rootB = find(b)
+			if (rootA != rootB) {
+				parent[rootB] = rootA
 			}
 		}
 	}

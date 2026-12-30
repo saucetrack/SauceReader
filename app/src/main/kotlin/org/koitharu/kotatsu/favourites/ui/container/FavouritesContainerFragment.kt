@@ -59,6 +59,7 @@ import org.koitharu.kotatsu.core.util.ext.hapticFeedback
 import org.koitharu.kotatsu.core.util.ext.observe
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.viewLifecycleScope
+import org.koitharu.kotatsu.favourites.ui.duplicates.MergeDuplicatesSheet
 import org.koitharu.kotatsu.favourites.ui.list.BaseFavouritesFragment
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListFragment.Companion.NO_ID
 import org.koitharu.kotatsu.favourites.ui.list.FavouritesListMenuProvider
@@ -372,7 +373,9 @@ class FavouritesContainerFragment :
 		}
 		actionModeDelegate.addListener(this)
 		viewModel.isEmpty.observe(viewLifecycleOwner, Lifecycle.State.STARTED, ::onEmptyStateChanged)
-		addMenuProvider(FavouritesContainerMenuProvider(router, ::openRandomFromCurrentTab))
+		addMenuProvider(
+			FavouritesContainerMenuProvider(router, ::openRandomFromCurrentTab, ::openMergeDuplicates),
+		)
 		addMenuProvider(
 			FavouritesListMenuProvider(
 				router = router,
@@ -403,6 +406,12 @@ class FavouritesContainerFragment :
 	override fun onPause() {
 		super.onPause()
 		cancelActiveDrag()
+	}
+
+	private fun openMergeDuplicates() {
+		if (childFragmentManager.findFragmentByTag(MergeDuplicatesSheet.TAG) == null) {
+			MergeDuplicatesSheet().show(childFragmentManager, MergeDuplicatesSheet.TAG)
+		}
 	}
 
 	private fun openRandomFromCurrentTab() {

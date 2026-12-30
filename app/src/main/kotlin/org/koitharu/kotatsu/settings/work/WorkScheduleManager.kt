@@ -42,11 +42,12 @@ class WorkScheduleManager @Inject constructor(
 				force = key != AppSettings.KEY_SUGGESTIONS,
 			)
 
+			// Enabling alone is enough: with no output folder picked, backups use the app folder.
 			AppSettings.KEY_BACKUP_PERIODICAL_ENABLED,
 			AppSettings.KEY_BACKUP_PERIODICAL_FREQ,
 			AppSettings.KEY_BACKUP_PERIODICAL_OUTPUT -> updateWorker(
 				scheduler = backupScheduler,
-				isEnabled = settings.isPeriodicalBackupEnabled && settings.periodicalBackupDirectory != null,
+				isEnabled = settings.isPeriodicalBackupEnabled,
 				force = key != AppSettings.KEY_BACKUP_PERIODICAL_ENABLED,
 			)
 
@@ -79,7 +80,7 @@ class WorkScheduleManager @Inject constructor(
 			updateWorkerImpl(suggestionScheduler, settings.isSuggestionsEnabled, true)
 			updateWorkerImpl(
 				scheduler = backupScheduler,
-				isEnabled = settings.isPeriodicalBackupEnabled && settings.periodicalBackupDirectory != null,
+				isEnabled = settings.isPeriodicalBackupEnabled,
 				force = false,
 			)
 			// Sync interval lives in its own prefs file (not observed here); just re-assert the schedule.

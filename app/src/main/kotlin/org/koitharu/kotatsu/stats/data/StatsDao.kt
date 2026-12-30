@@ -36,6 +36,20 @@ abstract class StatsDao {
 	@Query("DELETE FROM stats")
 	abstract suspend fun clear()
 
+	/**
+	 * Moves reading sessions onto [newMangaId] when two library entries merge, so the time read on
+	 * the merged-away copy keeps counting instead of dropping out with its cleared history row.
+	 * Sessions that collide with
+	 * one the keeper already has at the same start time stay behind for [deleteAll] to drop — the
+	 * keeper's own record of that minute wins. The keeper must already have a history row (the
+	 * stats table's foreign key points at it).
+	 */
+	@Query("UPDATE OR IGNORE stats SET manga_id = :newMangaId WHERE manga_id = :oldMangaId")
+	abstract suspend fun reassign(oldMangaId: Long, newMangaId: Long)
+
+	@Query("DELETE FROM stats WHERE manga_id = :mangaId")
+	abstract suspend fun deleteAll(mangaId: Long)
+
 	@Query("SELECT COUNT(*) FROM stats WHERE manga_id = :mangaId")
 	abstract fun observeRowCount(mangaId: Long): Flow<Int>
 

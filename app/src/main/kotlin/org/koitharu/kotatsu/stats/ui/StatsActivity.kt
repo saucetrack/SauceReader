@@ -19,6 +19,7 @@ import org.koitharu.kotatsu.core.nav.router
 import org.koitharu.kotatsu.core.ui.BaseActivity
 import org.koitharu.kotatsu.core.ui.dialog.showConfirmDialog
 import org.koitharu.kotatsu.core.ui.util.ReversibleActionObserver
+import org.koitharu.kotatsu.core.util.ShareHelper
 import org.koitharu.kotatsu.core.util.ext.end
 import org.koitharu.kotatsu.core.util.ext.observeEvent
 import org.koitharu.kotatsu.core.util.ext.start
@@ -74,6 +75,7 @@ class StatsActivity : BaseActivity<ActivityStatsBinding>() {
 			}
 		}
 		viewModel.onActionDone.observeEvent(this, ReversibleActionObserver(viewBinding.composeView))
+		viewModel.onRecapReady.observeEvent(this) { file -> ShareHelper(this).shareImage(file) }
 	}
 
 	override fun onCreateOptionsMenu(menu: Menu?): Boolean {
@@ -82,6 +84,11 @@ class StatsActivity : BaseActivity<ActivityStatsBinding>() {
 	}
 
 	override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+		R.id.action_share_recap -> {
+			viewModel.shareRecap()
+			true
+		}
+
 		R.id.action_clear -> {
 			showClearConfirmDialog()
 			true

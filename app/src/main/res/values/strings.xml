@@ -27,6 +27,7 @@
     <string name="loading_">Loading...</string>
     <string name="computing_">Computing...</string>
     <string name="chapter_d_of_d">Chapter %1$d of %2$d</string>
+    <string name="estimated_next_chapter">Next chapter expected around %1$s</string>
     <string name="chapters_read_d">%1$d chapters</string>
     <string name="chapters_read_d_of_d">%1$d / %2$d chapters</string>
     <string name="close">Close</string>
@@ -962,6 +963,21 @@
     <string name="duplicates_stop_checking">Stop checking for duplicates</string>
     <string name="duplicates_check">Check for duplicates</string>
     <string name="duplicates_check_summary">Warn when a title you are adding is already in your library</string>
+    <string name="merge_duplicates">Merge duplicates</string>
+    <string name="merge_duplicates_summary">These favourites look like the same series. Pick the copy to keep, then confirm — categories combine, the furthest progress wins and tracker links carry over. Nothing merges until you confirm.</string>
+    <string name="merge_duplicates_empty">No duplicates found in your library</string>
+    <string name="merge_duplicates_scanning">Scanning your library…</string>
+    <string name="merge_duplicates_shared_tracker">Linked to the same tracker entry</string>
+    <string name="merge_duplicates_same_title">Same title</string>
+    <string name="merge_duplicates_keep">Keep this copy</string>
+    <string name="merge_duplicates_keeping">Keeping this copy</string>
+    <string name="merge_duplicates_confirm_title">Merge into “%1$s”?</string>
+    <string name="merge_duplicates_confirm_message">The other copies leave your library. Their categories, bookmarks and tracker links move to the kept copy, and the furthest reading progress wins. This cannot be undone.</string>
+    <string name="merge_duplicates_done">Merged into “%1$s”</string>
+    <string name="reading_recap">Reading recap</string>
+    <string name="share_reading_recap">Share reading recap</string>
+    <string name="reading_recap_empty">Nothing to recap yet for this period</string>
+    <string name="backups_internal_fallback">App folder (no folder chosen): %1$s</string>
     <string name="replace">Replace</string>
     <string name="replace_unavailable">Can\'t replace</string>
     <string name="preview">Preview</string>
@@ -1558,4 +1574,21 @@
         <item quantity="one">%d chapter missing</item>
         <item quantity="other">%d chapters missing</item>
     </plurals>
+	<string name="source_comments">Source comments</string>
+	<string name="source_comments_summary">Show a comments bubble with the reader tools; it opens this chapter\'s comment section on the source site</string>
+	<string name="source_comments_size">Comments bubble size</string>
+	<string name="source_comments_unavailable">This chapter has no source page to load comments from</string>
+	<string name="source_comments_load_failed">Couldn\'t load the source comments</string>
+	<string name="saucetracker_recommendations">Recommended by SauceTracker</string>
+	<string name="sync_trackers_now">Sync trackers now</string>
+	<string name="sync_trackers_now_summary">Refresh every linked title from SauceTracker, MangaUpdates and MyAnimeList; progress only ever moves forward</string>
+	<string name="sync_trackers_running">Syncing trackers… %1$d of %2$d</string>
+	<string name="sync_trackers_done">Synced %1$d linked titles, %2$d updated, %3$d failed</string>
+	<string name="sync_trackers_none">No connected tracker has linked titles yet</string>
+	<string name="import_saucetracker">Import from SauceTracker</string>
+	<string name="import_saucetracker_summary">Add your SauceTracker list to favourites, matched against your installed sources</string>
+	<string name="import_saucetracker_confirm">Titles that match confidently are added to favourites and linked. Anything unsure waits in Needs your pick, and titles no source has are skipped. Large lists import in batches; run it again to continue.</string>
+	<string name="import_saucetracker_running">Importing from SauceTracker… %1$d of %2$d</string>
+	<string name="import_saucetracker_done">Imported %1$d, %2$d need your pick, %3$d not found, %4$d already here, %5$d left for the next run</string>
+	<string name="import_saucetracker_sign_in">Sign in to SauceTracker first</string>
 </resources>

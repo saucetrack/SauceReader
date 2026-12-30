@@ -169,6 +169,7 @@ import org.koitharu.kotatsu.list.ui.model.MangaListModel
 import org.koitharu.kotatsu.list.ui.model.TipModel
 import org.koitharu.kotatsu.mihon.model.MihonMangaSource
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceRecommendation
 import org.koitharu.kotatsu.search.ui.SourceFavicon
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -182,6 +183,7 @@ interface ExploreActions {
 	fun onBookmarksClick()
 	fun onDownloadsClick()
 	fun onSuggestionsMoreClick()
+	fun onRecommendationClick(item: SauceRecommendation)
 	fun onMangaClick(manga: Manga)
 	fun onMangaLongClick(manga: Manga, anchorBounds: AndroidRect)
 	fun onManageClick()
@@ -204,6 +206,7 @@ fun ExploreScreen(
 	host: MovingContainerComposeHost,
 	scrollState: ScrollState,
 	suggestions: List<MangaCompactListModel>?,
+	recommendations: List<SauceRecommendation> = emptyList(),
 	sources: ExploreSources,
 	layout: ExtensionLayout,
 	gridColumns: Int,
@@ -276,6 +279,13 @@ fun ExploreScreen(
 						onItemClick = actions::onMangaClick,
 						onItemLongClick = actions::onMangaLongClick,
 						horizontalPadding = 0.dp,
+					)
+				}
+				if (recommendations.isNotEmpty()) {
+					Spacer(Modifier.height(16.dp))
+					SauceTrackerRecommendationsRail(
+						items = recommendations,
+						onItemClick = actions::onRecommendationClick,
 					)
 				}
 				Spacer(Modifier.scrollSection(stringResource(R.string.extensions), sections).height(16.dp))

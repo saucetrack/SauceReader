@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatDelegate
@@ -38,7 +37,6 @@ import org.koitharu.kotatsu.kotatsumigration.ui.showExtensionInstallPromptDialog
 import org.koitharu.kotatsu.kotatsumigration.ui.showKotatsuMigrationCompleteDialog
 import org.koitharu.kotatsu.main.ui.MainActivity
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import org.koitharu.kotatsu.sync.SyncFeature
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -66,10 +64,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         if (uri != null) RestoreDialogFragment.show(supportFragmentManager, uri)
     }
 
-    private val googleSignInLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult(),
-    ) { result -> if (result.resultCode == RESULT_OK) viewModel.handleGoogleSignInResult(result.data) }
-
     private val installPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { refreshPermissionStates() }
@@ -87,17 +81,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         setContentView(ActivityOnboardingBinding.inflate(layoutInflater))
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        viewModel.onGoogleSignInLaunch.observeEvent(this) { consent ->
-            googleSignInLauncher.launch(IntentSenderRequest.Builder(consent).build())
-        }
-        viewModel.onGoogleSignInCompleted.observeEvent(this) { success ->
-            Toast.makeText(
-                this,
-                if (success) R.string.sync_completed else R.string.sync_error,
-                Toast.LENGTH_LONG,
-            ).show()
-            if (success) syncStepDone++
-        }
         viewModel.onBackupRestored.observeEvent(this) { result ->
             val text = if (result.error != null) {
                 result.error.getDisplayMessage(resources)
@@ -183,7 +166,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                         onPermissionInstall = ::requestInstallPermission,
                         onPermissionNotifications = ::requestNotificationsPermission,
                         onPermissionBattery = ::requestBatteryOptimizationPermission,
-                        onSignInGoogle = if (SyncFeature.IS_AVAILABLE) viewModel::launchGoogleSignIn else null,
+                        onSignInGoogle = null, // Google Drive sync removed; slide is backup/restore only
                         onRestoreDropSauce = {
                             restoreDropSauceLauncher.launch(arrayOf("*/*"))
                         },
@@ -280,4 +263,4 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
     }
 }
 
-private const val SAUCETRACKER_SIGNUP_URL = "https://sauce-track.vercel.app/signup"
+private const val SAUCETRACKER_SIGNUP_URL = "https://saucetracker.vercel.app/signup"

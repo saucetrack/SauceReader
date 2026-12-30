@@ -110,8 +110,12 @@ class SearchViewModel @Inject constructor(
 		valueProducer = { isTitleTapToReadEnabled },
 	)
 
-	private val _mangaCache = MutableStateFlow(ScopeCache())
-	private val _novelCache = MutableStateFlow(ScopeCache())
+	private val _mangaCache = MutableStateFlow(
+		ScopeCache(unhealthySourceNames = settings.unhealthySearchSourceNames()),
+	)
+	private val _novelCache = MutableStateFlow(
+		ScopeCache(unhealthySourceNames = settings.unhealthySearchSourceNames()),
+	)
 
 	val mangaState: StateFlow<SearchScopeState> = combine(
 		_mangaCache,
@@ -230,14 +234,14 @@ class SearchViewModel @Inject constructor(
 			novelParentJob = SupervisorJob(viewModelScope.coroutineContext[Job])
 			novelSemaphore = Semaphore(MAX_PARALLELISM)
 			novelLocalDone = CompletableDeferred()
-			_novelCache.value = ScopeCache()
+			_novelCache.value = ScopeCache(unhealthySourceNames = settings.unhealthySearchSourceNames())
 		} else {
 			mangaGeneration++
 			mangaParentJob.cancel()
 			mangaParentJob = SupervisorJob(viewModelScope.coroutineContext[Job])
 			mangaSemaphore = Semaphore(MAX_PARALLELISM)
 			mangaLocalDone = CompletableDeferred()
-			_mangaCache.value = ScopeCache()
+			_mangaCache.value = ScopeCache(unhealthySourceNames = settings.unhealthySearchSourceNames())
 		}
 	}
 
@@ -376,9 +380,17 @@ class SearchViewModel @Inject constructor(
 				}
 			}.getOrNull()
 			if (!isCurrent()) return
+			if (count != null && count > 0) {
+				settings.clearSearchSourceUnhealthy(section.source.name)
+			} else {
+				settings.markSearchSourceUnhealthy(section.source.name)
+			}
 			cacheFlow.update { current ->
 				if (count != null && count > 0) {
-					current.copy(chapterCounts = current.chapterCounts + (item.id to count))
+					current.copy(
+						chapterCounts = current.chapterCounts + (item.id to count),
+						unhealthySourceNames = current.unhealthySourceNames - section.source.name,
+					)
 				} else {
 					current.copy(unhealthySourceNames = current.unhealthySourceNames + section.source.name)
 				}
@@ -392,18 +404,25 @@ class SearchViewModel @Inject constructor(
 		item: SearchResultsListModel?,
 	) {
 		val sourceName = source.name
+		if (item?.error != null) {
+			settings.markSearchSourceUnhealthy(sourceName)
+		} else {
+			settings.clearSearchSourceUnhealthy(sourceName)
+		}
 		cacheFlow.update { current ->
 			val nextCompleted = current.completedRemoteSources + sourceName
 			val nextInflight = current.inflightRemoteSources - sourceName
 			when {
 				item?.error != null -> current.copy(
 					failedRemoteSources = current.failedRemoteSources + (sourceName to source),
+					unhealthySourceNames = current.unhealthySourceNames + sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
 
 				item == null || item.list.isEmpty() -> current.copy(
 					failedRemoteSources = current.failedRemoteSources - sourceName,
+					unhealthySourceNames = current.unhealthySourceNames - sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
@@ -411,6 +430,7 @@ class SearchViewModel @Inject constructor(
 				item.isGenreFallback -> current.copy(
 					remoteFallbackBySource = current.remoteFallbackBySource + (sourceName to item),
 					failedRemoteSources = current.failedRemoteSources - sourceName,
+					unhealthySourceNames = current.unhealthySourceNames - sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
@@ -418,6 +438,7 @@ class SearchViewModel @Inject constructor(
 				else -> current.copy(
 					remoteExactBySource = current.remoteExactBySource + (sourceName to item),
 					failedRemoteSources = current.failedRemoteSources - sourceName,
+					unhealthySourceNames = current.unhealthySourceNames - sourceName,
 					completedRemoteSources = nextCompleted,
 					inflightRemoteSources = nextInflight,
 				)
