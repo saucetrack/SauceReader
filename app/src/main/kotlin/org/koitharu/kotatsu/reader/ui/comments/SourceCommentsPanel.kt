@@ -592,6 +592,34 @@ class SourceCommentsPanel(
 						}
 						return false;
 					}
+					function bigImageCount(el) {
+						var n = 0;
+						var imgs = el.querySelectorAll ? el.querySelectorAll('img') : [];
+						for (var i = 0; i < imgs.length; i++) {
+							var r = imgs[i].getBoundingClientRect();
+							if (r.width > 220 && r.height > 300) n++;
+						}
+						return n;
+					}
+					function isChapterPage(el) {
+						// The whole chapter container can outscore the real comments
+						// (it contains them, plus composer/items) - MangaGeko bug:
+						// it got isolated and revealed from the top. Chapter chrome
+						// text + many page images marks it as the page, not comments.
+						// Comment sections with big user images (Comix) have no
+						// chapter chrome, so they are unaffected.
+						var t = txt(el);
+						if (/start reading|you'?re reading|you are reading|enjoy reading here/i.test(t) && bigImageCount(el) > 2) return true;
+						var pageImgs = 0;
+						var imgs = el.querySelectorAll ? el.querySelectorAll('img') : [];
+						for (var i = 0; i < imgs.length; i++) {
+							if (/page\s*\d+/i.test(imgs[i].alt || '')) pageImgs++;
+						}
+						return pageImgs > 3 && bigImageCount(el) > 3;
+					}
+					function hasLoginPrompt(el) {
+						return /sign in to comment|log in to comment|login to comment|sign up to comment|join the discussion/i.test(txt(el));
+					}
 					function score(el) {
 						var tag = el.tagName;
 						if (tag === 'IFRAME') {
@@ -599,6 +627,7 @@ class SourceCommentsPanel(
 							return /disqus|facebook\.com\/plugins\/comments|cusdis|remark42|utterances/.test(el.src || '') ? 30 : -999;
 						}
 						if (!visible(el)) return -999;
+						if (isChapterPage(el)) return -999;
 						if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return -999;
 						var t = txt(el);
 						if (isPlaceholder(t) && t.length < 400) return -999;
@@ -622,13 +651,7 @@ class SourceCommentsPanel(
 						if (r.height > 140) s += 2;
 						if (r.height > 420) s += 2;
 						if (/continue reading|recommended|you may also like|more like this/i.test(t) && !hasComposer(el)) s -= 12;
-						var bigImgs = 0;
-						var imgs = el.querySelectorAll('img');
-						for (var j = 0; j < imgs.length; j++) {
-							var ir = imgs[j].getBoundingClientRect();
-							if (ir.width > 220 && ir.height > 300) bigImgs++;
-						}
-						if (bigImgs > 2) s -= 14;
+						if (bigImageCount(el) > 6) s -= 14;
 						return s;
 					}
 					function findComments() {
@@ -687,6 +710,7 @@ class SourceCommentsPanel(
 								tag === 'TEXTAREA' || tag === 'SELECT') continue;
 							if (!/comment|discussion|disqus|cusdis|remark42|utterances|fb-comments/.test(meta(el)) &&
 								tag !== 'IFRAME') continue;
+							if (isChapterPage(el)) continue;
 							var t = txt(el);
 							if (isPlaceholder(t) && t.length < 400) continue;
 							if (/continue reading|recommended|you may also like|more like this/i.test(t) &&
@@ -703,16 +727,72 @@ class SourceCommentsPanel(
 					}
 					function bestContainer(target) {
 						var chosen = target;
+						var targetText = txt(target).length;
 						var node = target.parentElement;
 						for (var i = 0; i < 5 && node && node !== document.body; i++) {
 							var t = txt(node);
 							if (/continue reading|recommended|you may also like/i.test(t)) break;
-							if ((hasComposer(node) || /^comments?\b/i.test(t.slice(0, 120))) && score(node) >= 8) {
+							if (isChapterPage(node)) break;
+							// Climb only to pick up a heading/composer sitting just
+							// outside the list; a big text jump means chapter content.
+							if (t.length > targetText + 1600) break;
+							if ((hasComposer(node) || hasLoginPrompt(node) || /^comments?\b/i.test(t.slice(0, 120))) && score(node) >= 8) {
 								chosen = node;
 							}
 							node = node.parentElement;
 						}
 						return chosen;
+					}
+					function keepableSibling(sib) {
+						// Composer / login-to-comment often sits as a sibling of the
+						// comment list (Atsumaru): hiding it left nowhere to comment.
+						if (!sib.querySelectorAll) return false;
+						if (isChapterPage(sib) || bigImageCount(sib) > 2) return false;
+						if (txt(sib).length > 2500) return false;
+						return hasComposer(sib) || hasLoginPrompt(sib);
+					}
+					function revealComposer(rootEl) {
+						// Composer may render after isolation, inside a hidden branch.
+						// Surgically unhide only its ancestor chain, re-hiding the
+						// other branches at each level so the chapter stays hidden.
+						var fields = document.querySelectorAll('textarea,[contenteditable="true"]');
+						var anchor = null;
+						for (var i = 0; i < fields.length; i++) {
+							var hint = ((fields[i].getAttribute('placeholder') || '') + ' ' +
+								(fields[i].getAttribute('aria-label') || '')).toLowerCase();
+							if (/comment|reply|discuss|join|share your/.test(hint) || fields[i].tagName === 'TEXTAREA') {
+								anchor = fields[i];
+								break;
+							}
+						}
+						if (!anchor) {
+							var els = document.querySelectorAll('div,p,span,a,button');
+							for (var j = 0; j < els.length; j++) {
+								if (hasLoginPrompt(els[j]) && txt(els[j]).length < 300) { anchor = els[j]; break; }
+							}
+						}
+						if (!anchor || rootEl.contains(anchor)) return;
+						var container = anchor;
+						for (var up = 0; up < 2 && container.parentElement &&
+							!isChapterPage(container.parentElement) &&
+							txt(container.parentElement).length < 2500; up++) {
+							container = container.parentElement;
+						}
+						var node = container;
+						while (node && node !== document.body) {
+							if (node.style) node.style.removeProperty('display');
+							var parent = node.parentElement;
+							if (parent) {
+								for (var k = 0; k < parent.children.length; k++) {
+									var sib = parent.children[k];
+									if (sib === node || sib.contains(rootEl) || sib.contains(container)) continue;
+									if (sib.tagName === 'SCRIPT' || sib.tagName === 'STYLE') continue;
+									if (keepableSibling(sib)) continue;
+									sib.style.setProperty('display', 'none', 'important');
+								}
+							}
+							node = parent;
+						}
 					}
 					function isolate(target) {
 						var rootEl = bestContainer(target);
@@ -722,7 +802,7 @@ class SourceCommentsPanel(
 							if (parent) {
 								for (var i = 0; i < parent.children.length; i++) {
 									var sib = parent.children[i];
-									if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') {
+									if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE' && !keepableSibling(sib)) {
 										sib.style.setProperty('display', 'none', 'important');
 									}
 								}
@@ -743,9 +823,17 @@ class SourceCommentsPanel(
 						if (document.body) document.body.style.setProperty('opacity', '1', 'important');
 						document.documentElement.style.setProperty('margin', '0', 'important');
 						if (document.body) document.body.style.setProperty('margin', '0', 'important');
+						try { revealComposer(rootEl); } catch (e) {}
+						var keeperTries = 0;
+						var keeper = setInterval(function() {
+							try { revealComposer(rootEl); } catch (e) {}
+							if (++keeperTries > 28) clearInterval(keeper);
+						}, 700);
 						setTimeout(function() {
-							rootEl.scrollIntoView({block:'start'});
-							window.scrollTo(0, 0);
+							// Scroll to the comments themselves, never page top:
+							// scrollTo(0,0) revealed the chapter start on MangaGeko.
+							var y = rootEl.getBoundingClientRect().top + (window.scrollY || 0);
+							window.scrollTo(0, Math.max(0, y - 8));
 						}, 120);
 					}
 					function clickCommentToggles() {
@@ -790,7 +878,7 @@ class SourceCommentsPanel(
 						if (window.__srCommentsGen !== gen) return;
 						var target = null;
 						try { target = findComments(); } catch (e) {}
-						if (target) {
+						if (target && !isChapterPage(target)) {
 							isolate(target);
 							window.__srCommentsState = 'yes';
 							return;
