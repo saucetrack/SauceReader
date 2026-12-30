@@ -212,18 +212,18 @@
     <string name="create_backup">Create data backup</string>
     <string name="restore_backup">Restore backup</string>
     <string name="create_backup_summary">Save your library, history and settings to a file</string>
-    <string name="restore_from_tachiyomi">Restore from Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">Import a backup created by Tachiyomi or Mihon</string>
+    <string name="restore_from_tachiyomi">Restore from another reader</string>
+    <string name="restore_tachiyomi_summary">Import a backup created by another reader app</string>
     <string name="periodic_backups_summary">Automatically create backups on a schedule</string>
     <string name="other_apps">Other apps</string>
-    <string name="export_to_mihon">Export for Mihon</string>
-    <string name="export_to_mihon_summary">Save your favourites and reading progress as a Mihon backup file</string>
+    <string name="export_to_mihon">Export for other readers</string>
+    <string name="export_to_mihon_summary">Save your favourites and reading progress as a compatible backup file</string>
     <string name="export_to_mihon_done">Exported %1$d titles</string>
-    <string name="export_to_mihon_done_partial">Exported %1$d titles, skipped %2$d without a Mihon extension</string>
-    <string name="migrate_from_kotatsu">Migrate Kotatsu library</string>
-    <string name="migrate_from_kotatsu_summary">Move a restored Kotatsu backup onto your installed extensions</string>
-    <string name="migrate_from_kotatsu_confirm">This moves your restored Kotatsu library onto the matching installed extensions, carrying over favourites, history, bookmarks and tracking. It only takes a moment — each manga\'s chapters are loaded the first time you open it. Install the matching extensions first. Continue?</string>
-    <string name="kotatsu_migration_running">Migrating Kotatsu library…</string>
+    <string name="export_to_mihon_done_partial">Exported %1$d titles, skipped %2$d without a matching extension</string>
+    <string name="migrate_from_kotatsu">Migrate restored library</string>
+    <string name="migrate_from_kotatsu_summary">Move a restored backup onto your installed extensions</string>
+    <string name="migrate_from_kotatsu_confirm">This moves your restored library onto the matching installed extensions, carrying over favourites, history, bookmarks and tracking. It only takes a moment — each manga\'s chapters are loaded the first time you open it. Install the matching extensions first. Continue?</string>
+    <string name="kotatsu_migration_running">Migrating library…</string>
     <string name="kotatsu_migration_progress">Migrating… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Migration finished</string>
     <string name="kotatsu_migration_result">Converted %1$d of %2$d manga</string>
@@ -464,7 +464,7 @@
     <string name="manga_only">Manga only</string>
     <string name="novels_only">Novels only</string>
     <string name="store_kind_mixed">Manga &amp; novels</string>
-    <string name="stores_supported_kinds_note">This app supports Mihon manga extensions. Add a store index url and the type is detected automatically.</string>
+    <string name="stores_supported_kinds_note">This app supports manga extensions. Add a store index url and the type is detected automatically.</string>
     <string name="no_novel_extension_installed">No novel extension found</string>
     <string name="random">Random</string>
     <string name="categories_delete_confirm">Are you sure you want to delete the selected favorite categories?\nAll manga in it will be lost and this cannot be undone.</string>
@@ -692,8 +692,6 @@
     <string name="saucetracker_connect_failed">Could not connect to SauceTracker. Check your connection and try again.</string>
     <string name="tracking_batch_done">Tracking updated: %1$s</string>
     <string name="tracking_batch_failed">%1$s failed</string>
-    <string name="fork_credit_title">Based on DropSauce</string>
-    <string name="fork_credit_summary">SauceReader is a fork of DropSauce by HuzaifaKhalid1311, free and open source under the GNU GPL v3. Tap to visit the upstream project</string>
     <string name="comick_permissions_required">Comick needs both library changes and ongoing sync allowed. Sign in again and tick them on the Comick page</string>
     <string name="email_password_enter_hint">Enter your email and password to continue</string>
     <string name="downloaded">Downloaded</string>
@@ -847,8 +845,8 @@
     <string name="onboarding_sync_title">Sync &amp; Restore</string>
     <string name="onboarding_sync_description">Sign in with Google to sync your library across devices, or restore a backup to pick up where you left off.</string>
     <string name="onboarding_restore_description">Restore a backup to pick up where you left off.</string>
-    <string name="onboarding_restore_dropsauce">Restore Kotatsu backup</string>
-    <string name="onboarding_restore_tachiyomi">Restore Tachi favorites</string>
+    <string name="onboarding_restore_dropsauce">Restore SauceReader backup</string>
+    <string name="onboarding_restore_tachiyomi">Restore other reader favourites</string>
     <string name="onboarding_visit_website">Visit website</string>
     <string name="onboarding_saucetracker_signup">Connect SauceTracker account</string>
     <string name="onboarding_saucetracker_connected">Connected to SauceTracker</string>
@@ -1009,7 +1007,7 @@
     <string name="show_pages_thumbs">Show pages thumbnails</string>
     <string name="show_pages_thumbs_summary">Enable the \"Pages\" tab on the details screen</string>
     <string name="error_no_data_received">No data was received from server</string>
-    <string name="unsupported_backup_message">Please select a valid SauceReader, DropSauce or Mihon backup file</string>
+    <string name="unsupported_backup_message">Please select a valid backup file</string>
     <string name="list_ellipsize_pattern" translatable="false">(+%d)</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
@@ -1348,7 +1346,7 @@
     <string name="details_ui_expressive">Centralized</string>
     <string name="details_ui_compact">Compact</string>
     <string name="details_backdrop">Set large cover as backdrop</string>
-    <string name="details_backdrop_summary">Show a large cover image at the top as a backdrop image (like Tachiyomi)</string>
+    <string name="details_backdrop_summary">Show a large cover image at the top as a backdrop image</string>
     <string name="details_backdrop_blur">Backdrop blur</string>
     <string name="details_backdrop_blur_none">None</string>
     <string name="details_backdrop_blur_light">Light</string>

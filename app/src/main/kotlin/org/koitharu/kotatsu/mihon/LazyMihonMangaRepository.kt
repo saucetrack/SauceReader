@@ -114,7 +114,7 @@ class LazyMihonMangaRepository(
 			extensionManager.ensureReady()
 			val mihonSource = extensionManager.getMihonMangaSourceByName(source.name)
 				?: throw UnsupportedSourceException(
-					"Install the matching Mihon extension to read this manga",
+					"Install the matching extension to read this manga",
 					manga,
 				)
 			val real = MihonMangaRepository(mihonSource, cache, context)

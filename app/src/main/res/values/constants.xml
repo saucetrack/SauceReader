@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 	<string name="url_github" translatable="false">https://github.com/saucetrack/SauceReader</string>
-	<string name="url_upstream_github" translatable="false">https://github.com/HuzaifaKhalid1311/DropSauce</string>
 	<string name="url_discord_web" translatable="false">https://discord.gg/PTd2bYgz9m</string>
 	<string name="url_saucetracker" translatable="false">https://saucetracker.vercel.app</string>
 	<string name="url_user_manual" translatable="false">https://github.com/saucetrack/SauceReader#readme</string>

@@ -258,15 +258,6 @@ private fun AboutScreen(
 			SettingsGroup(title = "Links") {
 				item { pos ->
 					ActionSettingsItem(
-						title = stringResource(R.string.fork_credit_title),
-						subtitle = stringResource(R.string.fork_credit_summary),
-						icon = R.drawable.ic_license,
-						shape = pos.shape,
-						onClick = { onOpenLink(R.string.url_upstream_github, R.string.fork_credit_title) },
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
 						title = stringResource(R.string.user_manual),
 						subtitle = stringResource(R.string.url_user_manual),
 						icon = R.drawable.ic_book_page,

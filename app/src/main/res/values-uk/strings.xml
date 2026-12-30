@@ -208,18 +208,9 @@
     <string name="create_backup">Створити резервну копію</string>
     <string name="restore_backup">Відновити з копії</string>
     <string name="create_backup_summary">Зберегти бібліотеку, історію та налаштування у файл</string>
-    <string name="restore_from_tachiyomi">Відновити з Tachiyomi / Mihon</string>
-    <string name="restore_tachiyomi_summary">Імпортувати резервну копію, створену в Tachiyomi або Mihon</string>
     <string name="periodic_backups_summary">Автоматично створювати резервні копії за розкладом</string>
     <string name="other_apps">Інші застосунки</string>
-    <string name="export_to_mihon">Експортувати для Mihon</string>
-    <string name="export_to_mihon_summary">Зберегти обране та прогрес читання як файл резервної копії Mihon</string>
     <string name="export_to_mihon_done">Експортовано %1$d творів</string>
-    <string name="export_to_mihon_done_partial">Експортовано %1$d творів, пропущено %2$d без розширення Mihon</string>
-    <string name="migrate_from_kotatsu">Перенести бібліотеку Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Перенести відновлену копію Kotatsu на встановлені розширення</string>
-    <string name="migrate_from_kotatsu_confirm">Відновлену бібліотеку Kotatsu буде перенесено на відповідні встановлені розширення зі збереженням обраного, історії, закладок і відстеження. Це триватиме лише мить — розділи кожної манґи завантажаться під час першого відкриття. Спочатку встановіть потрібні розширення. Продовжити?</string>
-    <string name="kotatsu_migration_running">Перенесення бібліотеки Kotatsu…</string>
     <string name="kotatsu_migration_progress">Перенесення… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Перенесення завершено</string>
     <string name="kotatsu_migration_result">Перенесено %1$d із %2$d манґ</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">Лише манґа</string>
     <string name="novels_only">Лише новели</string>
     <string name="store_kind_mixed">Манґа та новели</string>
-    <string name="stores_supported_kinds_note">Застосунок підтримує розширення манґи Mihon, розширення новел Tsundoku та плагіни новел LNReader. Додайте URL індексу репозиторію — тип визначиться автоматично.</string>
     <string name="no_novel_extension_installed">Розширень новел не знайдено</string>
     <string name="random">Випадкова</string>
     <string name="categories_delete_confirm">Видалити вибрані категорії обраного?\nУсю манґу в них буде втрачено без можливості відновлення.</string>
@@ -807,8 +797,6 @@
     <string name="onboarding_sync_title">Синхронізація та відновлення</string>
     <string name="onboarding_sync_description">Увійдіть через Google, щоб синхронізувати бібліотеку між пристроями, або відновіть резервну копію, щоб продовжити з того самого місця.</string>
     <string name="onboarding_restore_description">Відновіть резервну копію, щоб продовжити з того самого місця.</string>
-    <string name="onboarding_restore_dropsauce">Відновити копію Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">Відновити обране з Tachi</string>
     <string name="onboarding_visit_website">Відвідати вебсайт</string>
     <string name="onboarding_default_destination">Використовується типове сховище застосунку</string>
     <string name="onboarding_full_black_oled">Глибокий чорний для OLED</string>
@@ -952,7 +940,6 @@
     <string name="show_pages_thumbs">Мініатюри сторінок</string>
     <string name="show_pages_thumbs_summary">Увімкнути вкладку «Сторінки» на екрані деталей</string>
     <string name="error_no_data_received">Сервер не повернув жодних даних</string>
-    <string name="unsupported_backup_message">Виберіть дійсний файл резервної копії DropSauce або Mihon</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d год</string>
     <!-- Short minutes format pattern -->
@@ -1289,7 +1276,6 @@
     <string name="details_ui_expressive">Центрований</string>
     <string name="details_ui_compact">Компактний</string>
     <string name="details_backdrop">Велика обкладинка на тлі</string>
-    <string name="details_backdrop_summary">Показувати велику обкладинку вгорі як тло (як у Tachiyomi)</string>
     <string name="details_backdrop_blur">Розмиття тла</string>
     <string name="details_backdrop_blur_none">Без розмиття</string>
     <string name="details_backdrop_blur_light">Легке</string>

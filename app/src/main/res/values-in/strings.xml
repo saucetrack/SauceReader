@@ -207,18 +207,9 @@
     <string name="create_backup">Buat cadangan data</string>
     <string name="restore_backup">Pulihkan cadangan</string>
     <string name="create_backup_summary">Simpan pustaka, riwayat, dan pengaturan ke dalam file</string>
-    <string name="restore_from_tachiyomi">Pulihkan dari Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">Impor cadangan yang dibuat oleh Tachiyomi atau Mihon</string>
     <string name="periodic_backups_summary">Buat cadangan otomatis sesuai jadwal</string>
     <string name="other_apps">Aplikasi lain</string>
-    <string name="export_to_mihon">Ekspor untuk Mihon</string>
-    <string name="export_to_mihon_summary">Simpan favorit dan progres baca sebagai file cadangan Mihon</string>
     <string name="export_to_mihon_done">%1$d judul diekspor</string>
-    <string name="export_to_mihon_done_partial">%1$d judul diekspor, %2$d dilewati tanpa ekstensi Mihon</string>
-    <string name="migrate_from_kotatsu">Migrasi pustaka Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Pindahkan cadangan Kotatsu yang dipulihkan ke ekstensi terinstal</string>
-    <string name="migrate_from_kotatsu_confirm">Ini memindahkan pustaka Kotatsu yang dipulihkan ke ekstensi terinstal yang sesuai, beserta favorit, riwayat, markah, dan pelacakan. Prosesnya sebentar — daftar bab tiap manga dimuat saat pertama kali dibuka. Pastikan ekstensi yang cocok sudah terinstal dulu. Lanjutkan?</string>
-    <string name="kotatsu_migration_running">Memigrasi pustaka Kotatsu…</string>
     <string name="kotatsu_migration_progress">Memigrasi… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Migrasi selesai</string>
     <string name="kotatsu_migration_result">%1$d dari %2$d manga dikonversi</string>
@@ -450,7 +441,6 @@
     <string name="manga_only">Manga saja</string>
     <string name="novels_only">Novel saja</string>
     <string name="store_kind_mixed">Manga &amp; novel</string>
-    <string name="stores_supported_kinds_note">Aplikasi ini mendukung ekstensi manga Mihon, ekstensi novel Tsundoku, dan plugin novel LNReader. Tambahkan URL indeks toko dan jenisnya akan terdeteksi otomatis.</string>
     <string name="no_novel_extension_installed">Belum ada ekstensi novel</string>
     <string name="random">Acak</string>
     <string name="categories_delete_confirm">Yakin ingin menghapus kategori favorit yang dipilih?\nSemua manga di dalamnya akan hilang dan tindakan ini tidak dapat dibatalkan.</string>
@@ -802,8 +792,6 @@
     <string name="onboarding_sync_title">Sinkronkan &amp; pulihkan</string>
     <string name="onboarding_sync_description">Masuk dengan Google untuk menyinkronkan pustaka antarperangkat, atau pulihkan cadangan untuk melanjutkan bacaan.</string>
     <string name="onboarding_restore_description">Pulihkan cadangan untuk langsung melanjutkan bacaan terakhir.</string>
-    <string name="onboarding_restore_dropsauce">Pulihkan cadangan Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">Pulihkan favorit Tachi</string>
     <string name="onboarding_visit_website">Kunjungi situs web</string>
     <string name="onboarding_default_destination">Menggunakan penyimpanan bawaan aplikasi</string>
     <string name="onboarding_full_black_oled">Hitam pekat untuk OLED</string>
@@ -941,7 +929,6 @@
     <string name="show_pages_thumbs">Tampilkan gambar mini halaman</string>
     <string name="show_pages_thumbs_summary">Aktifkan tab \"Halaman\" di layar detail</string>
     <string name="error_no_data_received">Tidak ada data yang diterima dari server</string>
-    <string name="unsupported_backup_message">Pilih file cadangan DropSauce atau Mihon yang valid</string>
     <string name="hours_short">%d j</string>
     <string name="minutes_short">%d m</string>
     <string name="seconds_short">%d d</string>
@@ -1255,7 +1242,6 @@
     <string name="details_ui_expressive">Terpusat</string>
     <string name="details_ui_compact">Ringkas</string>
     <string name="details_backdrop">Jadikan sampul besar sebagai latar</string>
-    <string name="details_backdrop_summary">Tampilkan sampul besar di bagian atas sebagai gambar latar (seperti Tachiyomi)</string>
     <string name="details_backdrop_blur">Keburaman latar</string>
     <string name="details_backdrop_blur_none">Tidak ada</string>
     <string name="details_backdrop_blur_light">Tipis</string>

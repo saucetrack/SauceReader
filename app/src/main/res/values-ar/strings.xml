@@ -207,18 +207,9 @@
     <string name="create_backup">إنشاء نسخة احتياطية</string>
     <string name="restore_backup">استعادة نسخة احتياطية</string>
     <string name="create_backup_summary">احفظ مكتبتك وسجلك وإعداداتك في ملف</string>
-    <string name="restore_from_tachiyomi">الاستعادة من Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">استيراد نسخة احتياطية منشأة عبر Tachiyomi أو Mihon</string>
     <string name="periodic_backups_summary">إنشاء نسخ احتياطية تلقائيًا وفق جدول محدد</string>
     <string name="other_apps">تطبيقات أخرى</string>
-    <string name="export_to_mihon">تصدير إلى Mihon</string>
-    <string name="export_to_mihon_summary">احفظ مفضلاتك وتقدم القراءة كملف نسخ احتياطي لـ Mihon</string>
     <string name="export_to_mihon_done">تم تصدير %1$d عمل</string>
-    <string name="export_to_mihon_done_partial">تم تصدير %1$d عمل، وتخطّي %2$d لعدم توفر إضافة Mihon</string>
-    <string name="migrate_from_kotatsu">ترحيل مكتبة Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">نقل نسخة Kotatsu المستعادة إلى الإضافات المثبتة لديك</string>
-    <string name="migrate_from_kotatsu_confirm">سيتم نقل مكتبة Kotatsu المستعادة إلى الإضافات المثبتة المطابقة، مع الاحتفاظ بالمفضلة والسجل والإشارات المرجعية والتتبع. لن يستغرق ذلك سوى لحظات — وتُحمَّل فصول كل مانجا عند فتحها لأول مرة. ثبّت الإضافات المطابقة أولًا. هل تريد المتابعة؟</string>
-    <string name="kotatsu_migration_running">جارٍ ترحيل مكتبة Kotatsu…</string>
     <string name="kotatsu_migration_progress">جارٍ الترحيل… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">اكتمل الترحيل</string>
     <string name="kotatsu_migration_result">تم تحويل %1$d من %2$d مانجا</string>
@@ -450,7 +441,6 @@
     <string name="manga_only">المانجا فقط</string>
     <string name="novels_only">الروايات فقط</string>
     <string name="store_kind_mixed">المانجا والروايات</string>
-    <string name="stores_supported_kinds_note">يدعم التطبيق إضافات Mihon للمانجا وإضافات Tsundoku للروايات وملاحق LNReader للروايات. أضف رابط فهرس المتجر وسيُتعرّف على نوعه تلقائيًا.</string>
     <string name="no_novel_extension_installed">لا توجد إضافات روايات</string>
     <string name="random">عشوائي</string>
     <string name="categories_delete_confirm">هل أنت متأكد من حذف فئات المفضلة المحددة؟\nستُفقد جميع الأعمال بداخلها ولا يمكن التراجع عن ذلك.</string>
@@ -807,8 +797,6 @@
     <string name="onboarding_sync_title">المزامنة والاستعادة</string>
     <string name="onboarding_sync_description">سجّل الدخول عبر Google لمزامنة مكتبتك بين أجهزتك، أو استعد نسخة احتياطية لتكمل من حيث توقفت.</string>
     <string name="onboarding_restore_description">استعد نسخة احتياطية لتكمل من حيث توقفت.</string>
-    <string name="onboarding_restore_dropsauce">استعادة نسخة Kotatsu الاحتياطية</string>
-    <string name="onboarding_restore_tachiyomi">استعادة مفضلة Tachi</string>
     <string name="onboarding_visit_website">زيارة الموقع</string>
     <string name="onboarding_default_destination">استخدام تخزين التطبيق الافتراضي</string>
     <string name="onboarding_full_black_oled">أسود خالص لشاشات OLED</string>
@@ -956,7 +944,6 @@
     <string name="show_pages_thumbs">عرض مصغرات الصفحات</string>
     <string name="show_pages_thumbs_summary">تفعيل تبويب «الصفحات» في شاشة التفاصيل</string>
     <string name="error_no_data_received">لم تُستلم أي بيانات من الخادم</string>
-    <string name="unsupported_backup_message">يرجى اختيار ملف نسخ احتياطي صالح من DropSauce أو Mihon</string>
     <string name="hours_short">%d س</string>
     <string name="minutes_short">%d د</string>
     <string name="seconds_short">%d ث</string>
@@ -1295,7 +1282,6 @@
     <string name="details_ui_expressive">متوسّط</string>
     <string name="details_ui_compact">مدمج</string>
     <string name="details_backdrop">جعل الغلاف الكبير خلفية</string>
-    <string name="details_backdrop_summary">عرض صورة غلاف كبيرة في الأعلى كخلفية (مثل Tachiyomi)</string>
     <string name="details_backdrop_blur">تمويه الخلفية</string>
     <string name="details_backdrop_blur_none">بلا</string>
     <string name="details_backdrop_blur_light">خفيف</string>

@@ -208,18 +208,9 @@
     <string name="create_backup">Crea backup dei dati</string>
     <string name="restore_backup">Ripristina backup</string>
     <string name="create_backup_summary">Salva libreria, cronologia e impostazioni in un file</string>
-    <string name="restore_from_tachiyomi">Ripristina da Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">Importa un backup creato con Tachiyomi o Mihon</string>
     <string name="periodic_backups_summary">Crea backup automaticamente in base a una pianificazione</string>
     <string name="other_apps">Altre app</string>
-    <string name="export_to_mihon">Esporta per Mihon</string>
-    <string name="export_to_mihon_summary">Salva preferiti e progressi di lettura come file di backup Mihon</string>
     <string name="export_to_mihon_done">Esportati %1$d titoli</string>
-    <string name="export_to_mihon_done_partial">Esportati %1$d titoli, saltati %2$d senza un\'estensione Mihon</string>
-    <string name="migrate_from_kotatsu">Migra libreria Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Sposta un backup ripristinato di Kotatsu sulle estensioni installate</string>
-    <string name="migrate_from_kotatsu_confirm">Questa operazione sposta la tua libreria ripristinata da Kotatsu sulle estensioni corrispondenti installate, mantenendo preferiti, cronologia, segnalibri e tracciamento. Richiede solo un attimo: i capitoli di ciascun manga vengono caricati alla prima apertura. Installa prima le estensioni corrispondenti. Continuare?</string>
-    <string name="kotatsu_migration_running">Migrazione libreria Kotatsu…</string>
     <string name="kotatsu_migration_progress">Migrazione… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Migrazione completata</string>
     <string name="kotatsu_migration_result">Convertiti %1$d manga su %2$d</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">Solo manga</string>
     <string name="novels_only">Solo romanzi</string>
     <string name="store_kind_mixed">Manga e romanzi</string>
-    <string name="stores_supported_kinds_note">Questa app supporta le estensioni manga di Mihon, le estensioni per romanzi di Tsundoku e i plugin per romanzi di LNReader. Aggiungi l\'URL di un indice dello store e il tipo verrà rilevato automaticamente.</string>
     <string name="no_novel_extension_installed">Nessuna estensione per romanzi trovata</string>
     <string name="random">Casuale</string>
     <string name="categories_delete_confirm">Eliminare le categorie di preferiti selezionate?\nTutti i manga al loro interno andranno persi. L\'operazione non può essere annullata.</string>
@@ -805,8 +795,6 @@
     <string name="onboarding_sync_title">Sincronizzazione e ripristino</string>
     <string name="onboarding_sync_description">Accedi con Google per sincronizzare la libreria tra i dispositivi, oppure ripristina un backup per riprendere da dove avevi lasciato.</string>
     <string name="onboarding_restore_description">Ripristina un backup per riprendere da dove avevi lasciato.</string>
-    <string name="onboarding_restore_dropsauce">Ripristina backup Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">Ripristina preferiti Tachi</string>
     <string name="onboarding_visit_website">Visita il sito</string>
     <string name="onboarding_default_destination">Archiviazione predefinita dell\'app</string>
     <string name="onboarding_full_black_oled">Nero assoluto per OLED</string>
@@ -946,7 +934,6 @@
     <string name="show_pages_thumbs">Mostra miniature delle pagine</string>
     <string name="show_pages_thumbs_summary">Abilita la scheda \"Pagine\" nella schermata dei dettagli</string>
     <string name="error_no_data_received">Nessun dato ricevuto dal server</string>
-    <string name="unsupported_backup_message">Seleziona un file di backup di DropSauce o Mihon valido</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
     <!-- Short minutes format pattern -->
@@ -1273,7 +1260,6 @@
     <string name="details_ui_expressive">Centrato</string>
     <string name="details_ui_compact">Compatto</string>
     <string name="details_backdrop">Copertina grande come sfondo</string>
-    <string name="details_backdrop_summary">Mostra una copertina grande in alto come immagine di sfondo (stile Tachiyomi)</string>
     <string name="details_backdrop_blur">Sfocatura sfondo</string>
     <string name="details_backdrop_blur_none">Nessuna</string>
     <string name="details_backdrop_blur_light">Leggera</string>
