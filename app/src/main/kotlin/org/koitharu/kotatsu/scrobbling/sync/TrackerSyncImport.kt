@@ -75,7 +75,7 @@ class TrackerSyncImport @Inject constructor(
 	private val linkScrobblerUseCase: LinkScrobblerUseCase,
 ) {
 
-	suspend fun syncTrackers(onProgress: (done: Int, total: Int) -> Unit = { _, _ }): TrackerSyncResult =
+	suspend fun syncTrackers(onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }): TrackerSyncResult =
 		withContext(Dispatchers.IO) {
 			val enabled = scrobblers.filter { it.isEnabled }
 			val linked = enabled.associateWith { db.getScrobblingDao().findAllOf(it.scrobblerService.id) }
@@ -135,7 +135,7 @@ class TrackerSyncImport @Inject constructor(
 	}
 
 	suspend fun importFromSauceTracker(
-		onProgress: (done: Int, total: Int) -> Unit = { _, _ },
+		onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
 	): SauceImportResult = withContext(Dispatchers.IO) {
 		val scrobbler = scrobblers.firstOrNull {
 			it.scrobblerService == ScrobblerService.SAUCETRACK && it.isEnabled

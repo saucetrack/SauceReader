@@ -135,10 +135,12 @@ class ExploreViewModel @Inject constructor(
 		}
 		launchJob(Dispatchers.IO) {
 			// Fail silently: Browse must never show an error for a recommendations outage.
-			recommendations.value = org.koitharu.kotatsu.parsers.util.runCatchingCancellable {
+			recommendations.value = try {
 				sauceTrackerApi.recommendations()
+			} catch (e: Exception) {
+				if (e is kotlinx.coroutines.CancellationException) throw e
+				emptyList()
 			}
-				.getOrDefault(emptyList())
 		}
 		launchJob(Dispatchers.Default) {
 			// Ensure extensions are loaded so the source list is populated.
