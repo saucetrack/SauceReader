@@ -584,13 +584,45 @@ class SourceCommentsPanel(
 					function isPlaceholder(t) {
 						return /comments? (load|will load|appear)|load when you reach|reach the end|scroll (down )?to (load|see|view).*comment/i.test(t);
 					}
-					function hasComposer(el) {
-						var fields = el.querySelectorAll('textarea,[contenteditable="true"],input[type="text"]');
-						for (var i = 0; i < fields.length; i++) {
-							var hint = ((fields[i].getAttribute('placeholder') || '') + ' ' + (fields[i].getAttribute('aria-label') || '')).toLowerCase();
-							if (/comment|reply|discuss|join|share your/.test(hint) || fields[i].tagName === 'TEXTAREA') return true;
+					function fieldHint(f) {
+						return (((f.getAttribute && f.getAttribute('placeholder')) || '') + ' ' +
+							((f.getAttribute && f.getAttribute('data-placeholder')) || '') + ' ' +
+							((f.getAttribute && f.getAttribute('aria-placeholder')) || '') + ' ' +
+							((f.getAttribute && f.getAttribute('aria-label')) || '') + ' ' +
+							((f.getAttribute && f.getAttribute('title')) || '') + ' ' + meta(f)).toLowerCase();
+					}
+					function isComposerField(f) {
+						// Atsumaru's "Share your thoughts..." box is a contenteditable
+						// with data-placeholder, not a textarea/placeholder: the old
+						// check missed it and isolation hid the composer entirely.
+						if (/comment|reply|discuss|join|share your|write a|type here/.test(fieldHint(f))) return true;
+						if (f.tagName === 'TEXTAREA') return true;
+						var editable = f.isContentEditable || (f.getAttribute && f.getAttribute('role') === 'textbox');
+						if (!editable) return false;
+						if (/composer|editor|comment.*input|input.*comment/.test(meta(f))) return true;
+						var node = f.parentElement;
+						for (var up = 0; up < 4 && node; up++) {
+							var btns = node.querySelectorAll ? node.querySelectorAll('button,[role="button"]') : [];
+							for (var i = 0; i < btns.length; i++) {
+								var label = (((btns[i].getAttribute && btns[i].getAttribute('aria-label')) || '') + ' ' +
+									((btns[i].getAttribute && btns[i].getAttribute('title')) || '') + ' ' + txt(btns[i])).toLowerCase();
+								if (/^\s*(send|post|comment|reply)\s*$/.test(label)) return true;
+							}
+							node = node.parentElement;
 						}
 						return false;
+					}
+					function hasComposer(el) {
+						var fields = el.querySelectorAll('textarea,[contenteditable],[role="textbox"],input[type="text"]');
+						for (var i = 0; i < fields.length; i++) {
+							if (isComposerField(fields[i])) return true;
+						}
+						return false;
+					}
+					function hasSortControls(el) {
+						var t = txt(el);
+						return t.length < 600 && /\b(relevant|top comments?|best comments?|sort by)\b/i.test(t) &&
+							!!el.querySelector('button,select,[role="button"],[role="tab"]');
 					}
 					function bigImageCount(el) {
 						var n = 0;
@@ -682,10 +714,9 @@ class SourceCommentsPanel(
 								for (var up = 0; up < 5 && node; up++) { add(node); node = node.parentElement; }
 							}
 						}
-						var fields = document.querySelectorAll('textarea,[contenteditable="true"]');
+						var fields = document.querySelectorAll('textarea,[contenteditable],[role="textbox"]');
 						for (var f = 0; f < fields.length; f++) {
-							var hint = ((fields[f].getAttribute('placeholder') || '') + ' ' + (fields[f].getAttribute('aria-label') || '')).toLowerCase();
-							if (/comment|reply|discuss/.test(hint)) {
+							if (isComposerField(fields[f])) {
 								var n = fields[f];
 								for (var u = 0; u < 6 && n; u++) { add(n); n = n.parentElement; }
 							}
@@ -751,18 +782,22 @@ class SourceCommentsPanel(
 						if (!sib.querySelectorAll) return false;
 						if (isChapterPage(sib) || bigImageCount(sib) > 2) return false;
 						if (txt(sib).length > 2500) return false;
-						return hasComposer(sib) || hasLoginPrompt(sib);
+						if (hasComposer(sib) || hasLoginPrompt(sib)) return true;
+						// Sort bar / comments header tab sitting beside the list
+						// (Atsumaru: Relevant sort above the comments).
+						if (hasSortControls(sib)) return true;
+						var t = txt(sib);
+						return t.length < 300 && /^comments?\b/i.test(t) &&
+							!!sib.querySelector('button,[role="button"],[role="tab"]');
 					}
 					function revealComposer(rootEl) {
 						// Composer may render after isolation, inside a hidden branch.
 						// Surgically unhide only its ancestor chain, re-hiding the
 						// other branches at each level so the chapter stays hidden.
-						var fields = document.querySelectorAll('textarea,[contenteditable="true"]');
+						var fields = document.querySelectorAll('textarea,[contenteditable],[role="textbox"]');
 						var anchor = null;
 						for (var i = 0; i < fields.length; i++) {
-							var hint = ((fields[i].getAttribute('placeholder') || '') + ' ' +
-								(fields[i].getAttribute('aria-label') || '')).toLowerCase();
-							if (/comment|reply|discuss|join|share your/.test(hint) || fields[i].tagName === 'TEXTAREA') {
+							if (isComposerField(fields[i])) {
 								anchor = fields[i];
 								break;
 							}
