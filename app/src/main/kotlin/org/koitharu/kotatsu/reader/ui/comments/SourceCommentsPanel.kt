@@ -23,6 +23,8 @@ import android.widget.TextView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.view.isVisible
 import androidx.preference.PreferenceManager
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.core.util.ext.hasGlobalPoint
 import org.koitharu.kotatsu.core.util.ext.printStackTraceDebug
@@ -72,8 +74,11 @@ class SourceCommentsPanel(
 	private var topInsetPx = dp(72)
 	private var currentUrl: String? = null
 	private var commentsGeneration = 0
+	private var openState = false
+	private var commentsReady = false
+	private var watcherUrl: String? = null
 
-	val isOpen: Boolean get() = panel.isVisible
+	val isOpen: Boolean get() = openState
 
 	private val bubble = ImageButton(context).apply {
 		setImageResource(R.drawable.ic_speech_bubble)
@@ -119,6 +124,22 @@ class SourceCommentsPanel(
 		isVisible = false
 	}
 
+	private val loadingView = LinearLayout(context).apply {
+		orientation = LinearLayout.VERTICAL
+		gravity = Gravity.CENTER
+		setBackgroundColor(NAVY)
+		isVisible = false
+		addView(ProgressBar(context))
+		addView(
+			TextView(context).apply {
+				text = context.getString(R.string.source_comments_loading)
+				setTextColor(Color.WHITE)
+				gravity = Gravity.CENTER
+				setPadding(dp(16), dp(16), dp(16), dp(16))
+			},
+		)
+	}
+
 	private val errorText = TextView(context).apply {
 		text = context.getString(R.string.source_comments_load_failed)
 		setTextColor(Color.WHITE)
@@ -139,6 +160,10 @@ class SourceCommentsPanel(
 				setPadding(dp(16), dp(12), dp(16), dp(12))
 				setOnClickListener {
 					(parent as? View)?.isVisible = false
+					commentsReady = false
+					watcherUrl = null
+					webView.alpha = 0f
+					loadingView.isVisible = true
 					currentUrl?.let { webView.loadUrl(it) }
 				}
 			},
@@ -181,6 +206,13 @@ class SourceCommentsPanel(
 		settings.allowFileAccess = false
 		CookieManager.getInstance().setAcceptCookie(true)
 		CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+		// Hidden until comments are isolated: the reader never sees the chapter page flash.
+		alpha = 0f
+		if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+			runCatching {
+				WebViewCompat.addDocumentStartJavaScript(this, EARLY_COMMENTS_JS, setOf("*"))
+			}
+		}
 		webChromeClient = object : WebChromeClient() {
 			override fun onProgressChanged(view: WebView?, newProgress: Int) {
 				progressBar.progress = newProgress
@@ -190,6 +222,14 @@ class SourceCommentsPanel(
 		webViewClient = object : WebViewClient() {
 			override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
 				errorView.isVisible = false
+				// Fallback for WebViews without document-start scripts: hide + scroll to
+				// the end immediately, so lazy comments start loading during page load.
+				view?.evaluateJavascript(EARLY_COMMENTS_JS, null)
+				view?.let { startCommentsWatcher(it) }
+			}
+
+			override fun onPageCommitVisible(view: WebView?, url: String?) {
+				view?.evaluateJavascript(EARLY_COMMENTS_JS, null)
 			}
 
 			override fun onPageFinished(view: WebView?, url: String?) {
@@ -204,6 +244,7 @@ class SourceCommentsPanel(
 			) {
 				if (request?.isForMainFrame == true) {
 					progressBar.isVisible = false
+					loadingView.isVisible = false
 					errorView.isVisible = true
 				}
 			}
@@ -214,7 +255,8 @@ class SourceCommentsPanel(
 		orientation = LinearLayout.VERTICAL
 		setBackgroundColor(NAVY)
 		elevation = dp(16).toFloat()
-		isVisible = false
+		visibility = View.INVISIBLE
+		alpha = 0f
 		addView(
 			LinearLayout(context).apply {
 				orientation = LinearLayout.HORIZONTAL
@@ -247,6 +289,13 @@ class SourceCommentsPanel(
 		addView(
 			FrameLayout(context).apply {
 				addView(webView)
+				addView(
+					loadingView,
+					FrameLayout.LayoutParams(
+						ViewGroup.LayoutParams.MATCH_PARENT,
+						ViewGroup.LayoutParams.MATCH_PARENT,
+					),
+				)
 				addView(
 					errorView,
 					FrameLayout.LayoutParams(
@@ -315,24 +364,52 @@ class SourceCommentsPanel(
 		}
 	}
 
+	/**
+	 * Preloads the chapter page hidden in the background (reader open / chapter change),
+	 * driving it to the comments so tapping the bubble opens straight onto them.
+	 */
+	fun preload(url: String, chapterTitle: String?) {
+		if (!SourceCommentsPrefs.isEnabled(context) || openState) return
+		if (currentUrl == url && (commentsReady || watcherUrl == url)) return
+		currentUrl = url
+		commentsReady = false
+		watcherUrl = null
+		titleView.text = chapterTitle?.takeIf { it.isNotBlank() }
+			?: context.getString(R.string.source_comments)
+		panel.layoutParams = panelLayoutParams()
+		panel.visibility = View.INVISIBLE
+		panel.alpha = 0f
+		webView.alpha = 0f
+		loadingView.isVisible = true
+		errorView.isVisible = false
+		webView.loadUrl(url)
+	}
+
 	fun open(url: String, chapterTitle: String?) {
+		val alreadyLoaded = currentUrl == url && webView.url != null
 		currentUrl = url
 		titleView.text = chapterTitle?.takeIf { it.isNotBlank() }
 			?: context.getString(R.string.source_comments)
-		if (!panel.isVisible) {
+		if (!openState) {
+			openState = true
 			panel.layoutParams = panelLayoutParams()
-			panel.isVisible = true
+			panel.visibility = View.VISIBLE
+			panel.alpha = 1f
 			scrim.isVisible = true
 			panel.translationX = panel.layoutParams.width.toFloat()
 			panel.animate().translationX(0f).setDuration(240L).start()
 			scrim.alpha = 0f
 			scrim.animate().alpha(1f).setDuration(240L).start()
 		}
+		loadingView.isVisible = !commentsReady
+		webView.alpha = if (commentsReady) 1f else 0f
 		refreshBubble()
 		onOpenChanged(true)
-		if (webView.url != url) {
+		if (!alreadyLoaded) {
+			commentsReady = false
+			watcherUrl = null
 			webView.loadUrl(url)
-		} else {
+		} else if (!commentsReady) {
 			startCommentsWatcher(webView)
 		}
 	}
@@ -344,41 +421,50 @@ class SourceCommentsPanel(
 	 * while the watcher simulates reaching the end. Cookies/session are untouched.
 	 */
 	private fun startCommentsWatcher(view: WebView) {
+		if (commentsReady) return
+		if (watcherUrl != null && watcherUrl == currentUrl) return
+		watcherUrl = currentUrl
 		val generation = ++commentsGeneration
 		errorView.isVisible = false
 		progressBar.isVisible = true
+		loadingView.isVisible = true
 		view.evaluateJavascript(commentsJs(generation), null)
 		fun poll(remaining: Int) {
 			view.postDelayed({
-				if (!panel.isVisible || generation != commentsGeneration) return@postDelayed
+				if (generation != commentsGeneration) return@postDelayed
 				view.evaluateJavascript("window.__srCommentsState || 'pending'") { result ->
-					if (!panel.isVisible || generation != commentsGeneration) return@evaluateJavascript
+					if (generation != commentsGeneration) return@evaluateJavascript
 					when {
 						result?.contains("yes") == true -> {
+							commentsReady = true
 							progressBar.isVisible = false
+							loadingView.isVisible = false
 							errorView.isVisible = false
+							webView.alpha = 1f
 						}
 						result?.contains("no") == true || remaining <= 0 -> {
 							progressBar.isVisible = false
+							loadingView.isVisible = false
 							errorText.text = context.getString(R.string.source_comments_not_found)
 							errorView.isVisible = true
 						}
 						else -> poll(remaining - 1)
 					}
 				}
-			}, 1000L)
+			}, 400L)
 		}
-		poll(30)
+		poll(75)
 	}
 
 	fun close() {
-		commentsGeneration++
-		if (!panel.isVisible) return
+		if (!openState) return
+		openState = false
 		onOpenChanged(false)
 		val width = panel.width.takeIf { it > 0 } ?: panel.layoutParams.width
 		panel.animate().translationX(width.toFloat()).setDuration(200L)
 			.withEndAction {
-				panel.isVisible = false
+				panel.visibility = View.INVISIBLE
+				panel.alpha = 0f
 				panel.translationX = 0f
 				refreshBubble()
 			}.start()
@@ -390,7 +476,7 @@ class SourceCommentsPanel(
 	/** True when the touch belongs to the bubble/panel and must not reach the reader gestures. */
 	fun containsPoint(rawX: Int, rawY: Int): Boolean =
 		(bubble.isVisible && bubble.hasGlobalPoint(rawX, rawY)) ||
-			(panel.isVisible && panel.hasGlobalPoint(rawX, rawY)) ||
+			(openState && panel.hasGlobalPoint(rawX, rawY)) ||
 			(scrim.isVisible && scrim.hasGlobalPoint(rawX, rawY))
 
 	fun destroy() {
@@ -402,6 +488,56 @@ class SourceCommentsPanel(
 	}
 
 	private companion object {
+
+		/**
+		 * Document-start script: hides the page (layout preserved, so lazy-load observers
+		 * still fire) and immediately drives every scroller to the end, repeatedly, so
+		 * end-gated comments (Comix) start loading during page load instead of after it.
+		 * The watcher removes the hide once comments are isolated; the WebView itself also
+		 * stays alpha-0 until then, so no chapter flash is ever visible.
+		 */
+		val EARLY_COMMENTS_JS = """
+			(function() {
+				try {
+					if (window.__srEarly) return;
+					window.__srEarly = true;
+					function hide() {
+						if (!document.documentElement) return;
+						if (!document.getElementById('sr-early-hide')) {
+							var st = document.createElement('style');
+							st.id = 'sr-early-hide';
+							st.textContent = 'html{visibility:hidden!important}';
+							(document.head || document.documentElement).appendChild(st);
+						}
+					}
+					hide();
+					var tries = 0;
+					var timer = setInterval(function() {
+						hide();
+						if (window.__srCommentsState === 'yes' || window.__srCommentsState === 'no' || ++tries > 80) {
+							clearInterval(timer);
+							return;
+						}
+						try {
+							var all = document.querySelectorAll('body,main,section,div');
+							var count = 0;
+							for (var i = 0; i < all.length && count < 40; i++) {
+								var el = all[i];
+								if (el.scrollHeight > el.clientHeight + 240 && el.clientHeight > 120) {
+									el.scrollTop = el.scrollHeight;
+									try { el.dispatchEvent(new Event('scroll', {bubbles:true})); } catch (e) {}
+									count++;
+								}
+							}
+							var h = Math.max(document.body ? document.body.scrollHeight : 0,
+								document.documentElement ? document.documentElement.scrollHeight : 0);
+							window.scrollTo(0, h);
+							try { window.dispatchEvent(new Event('scroll')); } catch (e) {}
+						} catch (e) {}
+					}, 300);
+				} catch (e) {}
+			})();
+		""".trimIndent()
 
 		/**
 		 * In-page comments watcher. Lazy comment systems (Comix loads only at chapter end,
@@ -568,6 +704,10 @@ class SourceCommentsPanel(
 							node = parent;
 						}
 						rootEl.setAttribute('data-sr-comments', '1');
+						var early = document.getElementById('sr-early-hide');
+						if (early) early.remove();
+						document.documentElement.style.setProperty('visibility', 'visible', 'important');
+						if (document.body) document.body.style.setProperty('visibility', 'visible', 'important');
 						document.documentElement.style.setProperty('margin', '0', 'important');
 						if (document.body) document.body.style.setProperty('margin', '0', 'important');
 						setTimeout(function() {

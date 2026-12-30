@@ -1583,6 +1583,7 @@
 	<string name="source_comments_load_failed">Couldn\'t load the source comments</string>
 	<string name="source_comments_not_found">No comment section found on this chapter page</string>
 	<string name="source_comments_open_full_page">Open full page</string>
+	<string name="source_comments_loading">Loading comments…</string>
 	<string name="saucetracker_recommendations">Recommended by SauceTracker</string>
 	<string name="sync_trackers_now">Sync trackers now</string>
 	<string name="sync_trackers_now_summary">Refresh every linked title from SauceTracker, MangaUpdates and MyAnimeList; progress only ever moves forward</string>

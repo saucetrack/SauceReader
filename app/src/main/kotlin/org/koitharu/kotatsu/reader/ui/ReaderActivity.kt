@@ -1320,20 +1320,8 @@ class ReaderActivity :
 	/** Opens the source site's chapter page (its comment section) in the comments panel. */
 	private fun openSourceComments() {
 		val panel = sourceComments ?: return
-		val manga = viewModel.getSourceMangaOrNull()?.takeUnless { it.isLocal }
-		val chapter = viewModel.uiState.value?.chapter
-		if (manga == null || chapter == null) {
-			Snackbar.make(viewBinding.container, R.string.source_comments_unavailable, Snackbar.LENGTH_SHORT)
-				.setAnchorView(viewBinding.toolbarDocked)
-				.show()
-			return
-		}
 		lifecycleScope.launch {
-			val url = runCatchingCancellable {
-				mangaRepositoryFactory.create(manga.source).getChapterUrl(manga, chapter)
-			}.onFailure { it.printStackTraceDebug() }.getOrNull()
-				?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
-				?: chapter.url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+			val url = resolveChapterUrl()
 			if (url == null) {
 				Snackbar.make(viewBinding.container, R.string.source_comments_unavailable, Snackbar.LENGTH_SHORT)
 					.setAnchorView(viewBinding.toolbarDocked)
@@ -1342,6 +1330,32 @@ class ReaderActivity :
 				panel.open(url, viewModel.uiState.value?.getChapterTitle(resources))
 			}
 		}
+	}
+
+	/**
+	 * Preloads source comments hidden in the background when a chapter opens/changes, so
+	 * the bubble opens straight onto comments. Slight delay keeps chapter pages first.
+	 */
+	private fun preloadSourceComments(state: org.koitharu.kotatsu.reader.ui.pager.ReaderUiState) {
+		val panel = sourceComments ?: return
+		val chapterId = state.chapter.id
+		lifecycleScope.launch {
+			delay(700L)
+			if (viewModel.uiState.value?.chapter?.id != chapterId) return@launch
+			val url = resolveChapterUrl() ?: return@launch
+			if (viewModel.uiState.value?.chapter?.id != chapterId) return@launch
+			panel.preload(url, state.getChapterTitle(resources))
+		}
+	}
+
+	private suspend fun resolveChapterUrl(): String? {
+		val manga = viewModel.getSourceMangaOrNull()?.takeUnless { it.isLocal } ?: return null
+		val chapter = viewModel.uiState.value?.chapter ?: return null
+		return runCatchingCancellable {
+			mangaRepositoryFactory.create(manga.source).getChapterUrl(manga, chapter)
+		}.onFailure { it.printStackTraceDebug() }.getOrNull()
+			?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+			?: chapter.url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 	}
 
     private fun onToolbarLongClick(view: View): Boolean {
@@ -1386,6 +1400,9 @@ class ReaderActivity :
         val (previous: ReaderUiState?, uiState: ReaderUiState?) = pair
         if (previous?.currentPage != uiState?.currentPage || previous?.chapter?.id != uiState?.chapter?.id) {
             syncGuidedReading(resetMode = true)
+        }
+        if (uiState != null && previous?.chapter?.id != uiState.chapter.id) {
+            preloadSourceComments(uiState)
         }
         title = uiState?.mangaName ?: getString(R.string.loading_)
         viewBinding.infoBar.update(uiState)
