@@ -78,6 +78,13 @@ class DuplicateMatcherTest {
 	}
 
 	@Test
+	fun `same author alone never suggests - one author many works`() {
+		val a = manga(1, "Nano Machine", authors = setOf("Han-Jung-Wol-Ya"))
+		val b = manga(2, "Absolute Sword Sense", authors = setOf("Han-Jung-Wol-Ya"))
+		assertTrue(DuplicateMatcher.confidence(a, b) < DuplicateMatcher.SUGGEST_THRESHOLD)
+	}
+
+	@Test
 	fun `similar title but conflicting author and description is held back`() {
 		val a = manga(
 			1,

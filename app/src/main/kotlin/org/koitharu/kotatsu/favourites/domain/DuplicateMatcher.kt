@@ -69,7 +69,9 @@ object DuplicateMatcher {
 			score = min(score, 60.0)
 		}
 		if (authorSim != null) {
-			score += if (authorSim >= 0.5) 8 else if (authorSim > 0.0) 3 else -20
+			// Author is only weak support: one author writes many works, so it can
+			// never carry a suggestion on its own.
+			score += if (authorSim >= 0.5) 5 else if (authorSim > 0.0) 2 else -20
 		}
 		if (descSim != null) {
 			score += when {
@@ -91,6 +93,15 @@ object DuplicateMatcher {
 				score += 2
 			}
 		}
+		// A near-identical synopsis is strong evidence even when sources retitle completely,
+		// unless the authors actively conflict.
+		if (descSim != null && (authorSim == null || authorSim > 0.0)) {
+			if (descSim >= 0.65) {
+				score = maxOf(score, 78.0)
+			} else if (descSim >= 0.5 && titleSim >= 0.35) {
+				score = maxOf(score, 74.0)
+			}
+		}
 		if (subsetExtra && !exact) {
 			score = min(score, 68.0)
 		}
@@ -103,6 +114,10 @@ object DuplicateMatcher {
 
 	fun authorTokens(manga: Manga): Set<String> =
 		manga.authors.flatMap { it.tokens() }.filter { it.length >= 3 }.toSet()
+
+	/** Distinctive description tokens, so retitled copies with matching synopses still pair up. */
+	fun descriptionIndexTokens(manga: Manga): Set<String> =
+		descriptionTokens(manga.description).filter { it.length >= 5 }.toSet()
 
 	private fun Manga.allTitles(): List<String> =
 		(listOf(title) + altTitles).filter { it.isNotBlank() }

@@ -147,7 +147,7 @@ class DuplicatesUseCase @Inject constructor(
 		val pairConfidence = HashMap<Pair<Long, Long>, Int>()
 		val tokenIndex = HashMap<String, MutableList<Long>>()
 		for (manga in mangaById.values) {
-			for (token in DuplicateMatcher.indexTokens(manga) + DuplicateMatcher.authorTokens(manga)) {
+			for (token in DuplicateMatcher.indexTokens(manga) + DuplicateMatcher.descriptionIndexTokens(manga)) {
 				tokenIndex.getOrPut(token) { ArrayList() }.add(manga.id)
 			}
 		}
