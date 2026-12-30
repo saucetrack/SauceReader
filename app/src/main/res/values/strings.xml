@@ -109,6 +109,7 @@
     <string name="internal_storage">Internal storage</string>
     <string name="external_storage">External storage</string>
     <string name="app_update_available">A new version of the app is available</string>
+    <string name="app_update_available_version">Update available v%s - tap to update</string>
     <string name="open_in_browser">Open WebView</string>
     <string name="open_website">Open website</string>
     <string name="back_to_top">Back to top</string>

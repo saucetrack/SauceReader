@@ -141,6 +141,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 	private val currentTabTitle = mutableStateOf("")
 	private val hasAppUpdate = mutableStateOf(false)
 	private val showUpdatePrompt = mutableStateOf(false)
+	private val updateVersionName = mutableStateOf<String?>(null)
 	private val showWhatsNew = mutableStateOf(false)
 	private var latestSearchPillBounds = Rect()
 	private val openSearchAnchorBounds = mutableStateOf(Rect())
@@ -248,6 +249,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		viewModel.appUpdate.observe(this) { update ->
 			// The dot stays for as long as the update does; only the bubble honours the dismissal.
 			hasAppUpdate.value = update != null
+			updateVersionName.value = update?.name
 			showUpdatePrompt.value = update != null && viewModel.shouldPromptUpdate(update)
 		}
 		viewModel.isBottomNavPinned.observe(this, ::setNavbarPinned)
@@ -261,6 +263,11 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 		if (savedInstanceState?.getBoolean(KEY_SEARCH_OPEN, false) == true) {
 			openSearch()
 		}
+	}
+
+	override fun onResume() {
+		super.onResume()
+		viewModel.checkForAppUpdate()
 	}
 
 	override fun onDestroy() {
@@ -361,6 +368,7 @@ class MainActivity : BaseActivity<ActivityMainBinding>(), AppBarOwner, BottomNav
 			DropSauceTheme {
 				MainTopBanners(
 					showUpdatePrompt = showUpdatePrompt.value,
+					updateVersionName = updateVersionName.value,
 					showWhatsNew = showWhatsNew.value,
 					showIncognitoBanner = isIncognito,
 					startInset = startDp,

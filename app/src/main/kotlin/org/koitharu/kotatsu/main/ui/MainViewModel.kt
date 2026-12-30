@@ -75,9 +75,13 @@ class MainViewModel @Inject constructor(
 
 	val appUpdate = appUpdateRepository.observeAvailableUpdate()
 
-	/** An update that installs by itself isn't worth asking about. */
+	/**
+	 * The home banner shows for every available update until dismissed for that version.
+	 * Silent auto-update must not suppress it: that worker waits for Wi-Fi and an idle app,
+	 * so on mobile data the update would otherwise be invisible except for the settings dot.
+	 */
 	fun shouldPromptUpdate(update: AppVersion): Boolean =
-		update.name != settings.dismissedUpdateVersion && !appUpdateScheduler.isInstalledSilently(update)
+		update.name != settings.dismissedUpdateVersion
 
 	// A negative counter renders as a plain dot (see MainNavigationDelegate.setCounter), which is what
 	// the "dot instead of a count" preference asks for.
@@ -102,7 +106,19 @@ class MainViewModel @Inject constructor(
 		valueProducer = { isIncognitoModeEnabled },
 	)
 
+	private var lastUpdateCheckAt = 0L
+
 	init {
+		checkForAppUpdate()
+	}
+
+	/** Checks on app start and on return to the home screen, at most every 30 minutes. */
+	fun checkForAppUpdate() {
+		val now = System.currentTimeMillis()
+		if (now - lastUpdateCheckAt < UPDATE_CHECK_INTERVAL_MS) {
+			return
+		}
+		lastUpdateCheckAt = now
 		launchJob {
 			val update = appUpdateRepository.fetchUpdate()
 			if (update != null && appUpdateScheduler.isInstalledSilently(update)) {
@@ -127,5 +143,9 @@ class MainViewModel @Inject constructor(
 
 	fun setIncognitoMode(isEnabled: Boolean) {
 		settings.isIncognitoModeEnabled = isEnabled
+	}
+
+	private companion object {
+		const val UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000L
 	}
 }

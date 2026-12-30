@@ -308,6 +308,7 @@ private fun InactiveSearchPill(
 @Composable
 fun MainTopBanners(
 	showUpdatePrompt: Boolean,
+	updateVersionName: String?,
 	showWhatsNew: Boolean,
 	showIncognitoBanner: Boolean,
 	startInset: Dp,
@@ -331,9 +332,14 @@ fun MainTopBanners(
 			exit = shrinkVertically(motion.fastSpatialSpec()) + fadeOut(motion.fastEffectsSpec()),
 		) {
 			PromptBubble(
-				text = stringResource(R.string.app_update_available),
+				text = if (updateVersionName != null) {
+					stringResource(R.string.app_update_available_version, updateVersionName)
+				} else {
+					stringResource(R.string.app_update_available)
+				},
 				buttonText = stringResource(R.string.update),
 				onButtonClick = onUpdateClick,
+				onClick = onUpdateClick,
 				onDismissClick = onUpdateDismissClick,
 				modifier = Modifier.padding(bottom = 10.dp),
 			)
@@ -372,13 +378,16 @@ private fun PromptBubble(
 	onButtonClick: () -> Unit,
 	onDismissClick: () -> Unit,
 	modifier: Modifier = Modifier,
+	onClick: (() -> Unit)? = null,
 ) {
 	val colors = MaterialTheme.colorScheme
 	Surface(
 		shape = RoundedCornerShape(22.dp),
 		color = colors.primaryContainer,
 		contentColor = colors.onPrimaryContainer,
-		modifier = modifier.fillMaxWidth(),
+		modifier = modifier.fillMaxWidth().then(
+			if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+		),
 	) {
 		Row(
 			modifier = Modifier
