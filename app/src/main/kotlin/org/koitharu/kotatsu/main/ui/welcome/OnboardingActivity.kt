@@ -36,6 +36,7 @@ import org.koitharu.kotatsu.kotatsumigration.domain.KotatsuMigrationManager
 import org.koitharu.kotatsu.kotatsumigration.ui.showExtensionInstallPromptDialog
 import org.koitharu.kotatsu.kotatsumigration.ui.showKotatsuMigrationCompleteDialog
 import org.koitharu.kotatsu.main.ui.MainActivity
+import org.koitharu.kotatsu.scrobbling.saucetrack.ui.SauceTrackAuthActivity
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
 import javax.inject.Inject
 
@@ -174,10 +175,9 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                             restoreTachiyomiLauncher.launch(arrayOf("*/*"))
                         },
                         onCreateSauceTrackerAccount = {
-                            openExternalLink(
-                                SAUCETRACKER_SIGNUP_URL,
-                                getString(R.string.onboarding_saucetracker_signup),
-                            )
+                            // One-tap connect: /connect handles sign-up, sign-in and approval,
+                            // then returns via saucereader://auth so the account actually links.
+                            startActivity(Intent(this, SauceTrackAuthActivity::class.java))
                         },
                         onFinish = {
                             viewModel.completeOnboarding()
@@ -262,5 +262,3 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         }
     }
 }
-
-private const val SAUCETRACKER_SIGNUP_URL = "https://saucetracker.vercel.app/signup"

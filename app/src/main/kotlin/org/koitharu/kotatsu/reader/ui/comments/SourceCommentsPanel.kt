@@ -118,18 +118,18 @@ class SourceCommentsPanel(
 		isVisible = false
 	}
 
+	private val errorText = TextView(context).apply {
+		text = context.getString(R.string.source_comments_load_failed)
+		setTextColor(Color.WHITE)
+		gravity = Gravity.CENTER
+	}
+
 	private val errorView = LinearLayout(context).apply {
 		orientation = LinearLayout.VERTICAL
 		gravity = Gravity.CENTER
 		setPadding(dp(24), dp(24), dp(24), dp(24))
 		isVisible = false
-		addView(
-			TextView(context).apply {
-				text = context.getString(R.string.source_comments_load_failed)
-				setTextColor(Color.WHITE)
-				gravity = Gravity.CENTER
-			},
-		)
+		addView(errorText)
 		addView(
 			TextView(context).apply {
 				text = context.getString(R.string.retry)
@@ -139,6 +139,24 @@ class SourceCommentsPanel(
 				setOnClickListener {
 					(parent as? View)?.isVisible = false
 					currentUrl?.let { webView.loadUrl(it) }
+				}
+			},
+		)
+		addView(
+			TextView(context).apply {
+				text = context.getString(R.string.source_comments_open_full_page)
+				setTextColor(Color.WHITE)
+				gravity = Gravity.CENTER
+				setPadding(dp(16), dp(12), dp(16), dp(12))
+				setOnClickListener {
+					(parent as? View)?.isVisible = false
+					currentUrl?.let { url ->
+						runCatching {
+							context.startActivity(
+								android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)),
+							)
+						}
+					}
 				}
 			},
 		)
@@ -175,7 +193,23 @@ class SourceCommentsPanel(
 
 			override fun onPageFinished(view: WebView?, url: String?) {
 				progressBar.isVisible = false
-				view?.evaluateJavascript(COMMENTS_JS, null)
+				// Comment widgets (Disqus etc.) often lazy-load after the chapter; retry
+				// a few times, then say so plainly instead of showing the whole chapter.
+				val delays = longArrayOf(0L, 800L, 2000L, 4000L, 7000L)
+				delays.forEachIndexed { index, delay ->
+					view?.postDelayed({
+						if (!panel.isVisible) return@postDelayed
+						view.evaluateJavascript(COMMENTS_JS) { result ->
+							if (result?.contains("yes") == true) {
+								errorView.isVisible = false
+							} else if (index == delays.lastIndex) {
+								errorText.text =
+									context.getString(R.string.source_comments_not_found)
+								errorView.isVisible = true
+							}
+						}
+					}, delay)
+				}
 			}
 
 			override fun onReceivedError(
@@ -357,19 +391,61 @@ class SourceCommentsPanel(
 		val COMMENTS_JS = """
 			(function() {
 				try {
-					var style = document.createElement('style');
-					style.textContent =
-						'header, nav, footer, .site-header, .site-footer, .navbar, ' +
-						'[class*="advert"], [id*="advert"], iframe[src*="ads"] { display: none !important; }';
-					document.head.appendChild(style);
-					var target =
-						document.querySelector('#comments, #comment, [id*="comment" i], [class*="comment" i]');
-					if (target) {
-						setTimeout(function() {
-							target.scrollIntoView({ block: 'start' });
-						}, 350);
+					if (window.__srCommentsDone) {
+						var done = document.querySelector('[data-sr-comments]');
+						if (done) { done.scrollIntoView({block:'start'}); return 'yes'; }
 					}
-				} catch (e) {}
+					var selectors = [
+						'#disqus_thread', '#disqus', 'iframe[src*="disqus.com"]',
+						'#comments', '#comment', '.comments-area', '.comment-section',
+						'[id*="comment" i]', '[class*="comment" i]',
+						'iframe[src*="facebook.com/plugins/comments"]',
+						'.fb-comments', '#cusdis_thread', '#remark42', '.utterances'
+					];
+					var target = null;
+					for (var i = 0; i < selectors.length && !target; i++) {
+						var els = document.querySelectorAll(selectors[i]);
+						for (var j = 0; j < els.length; j++) {
+							var r = els[j].getBoundingClientRect();
+							// Skip tiny buttons/badges that merely mention comments.
+							if (els[j].tagName === 'IFRAME' || r.height > 60 || els[j].children.length > 1) {
+								target = els[j]; break;
+							}
+						}
+					}
+					if (!target) {
+						var heads = document.querySelectorAll('h1,h2,h3,h4,div,span');
+						for (var k = 0; k < heads.length; k++) {
+							var t = (heads[k].textContent || '').trim();
+							if (/^(comments?|discussion)$/i.test(t) && heads[k].children.length === 0) {
+								target = heads[k].closest('section,div') || heads[k];
+								break;
+							}
+						}
+					}
+					if (!target) return 'no';
+					// Isolate: hide everything that is not an ancestor of the comments,
+					// so chapter pages/header/ads never need scrolling past.
+					var node = target;
+					while (node && node !== document.body) {
+						var parent = node.parentElement;
+						if (parent) {
+							for (var m = 0; m < parent.children.length; m++) {
+								var sib = parent.children[m];
+								if (sib !== node && sib.tagName !== 'SCRIPT' && sib.tagName !== 'STYLE') {
+									sib.style.setProperty('display', 'none', 'important');
+								}
+							}
+						}
+						node = parent;
+					}
+					target.setAttribute('data-sr-comments', '1');
+					window.__srCommentsDone = true;
+					document.documentElement.style.setProperty('margin', '0', 'important');
+					document.body.style.setProperty('margin', '0', 'important');
+					setTimeout(function(){ target.scrollIntoView({block:'start'}); window.scrollTo(0,0); }, 100);
+					return 'yes';
+				} catch (e) { return 'no'; }
 			})();
 		""".trimIndent()
 	}

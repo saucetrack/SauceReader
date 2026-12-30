@@ -134,12 +134,16 @@ class ExploreViewModel @Inject constructor(
 			extensionStoreManager.initialize()
 		}
 		launchJob(Dispatchers.IO) {
-			// Fail silently: Browse must never show an error for a recommendations outage.
-			recommendations.value = try {
-				sauceTrackerApi.recommendations()
-			} catch (e: Exception) {
-				if (e is kotlinx.coroutines.CancellationException) throw e
-				emptyList()
+			// Rail follows the Suggestions setting live: off means hidden and not fetched.
+			isSuggestionsEnabled.collect { enabled ->
+				recommendations.value = if (!enabled) {
+					emptyList()
+				} else try {
+					sauceTrackerApi.recommendations()
+				} catch (e: Exception) {
+					if (e is kotlinx.coroutines.CancellationException) throw e
+					emptyList()
+				}
 			}
 		}
 		launchJob(Dispatchers.Default) {
