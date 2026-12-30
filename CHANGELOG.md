@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.13 (2026-12-30)
+
 - Auto-track fixes: MangaUpdates/MyAnimeList scanning no longer stalls behind another tracker, exact matches with bracketed tracker notes (like "Book Eater (MKR)") now link automatically, and Track existing favourites now rescans Needs your pick with the improved matcher.
 
 ## 0.1.12 (2026-12-29)
