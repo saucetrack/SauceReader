@@ -40,6 +40,8 @@ class MangaDuplicate(
 class DuplicateGroup(
 	val entries: List<MangaDuplicate>,
 	val hasSharedTracker: Boolean,
+	/** Weakest link that formed the group, 0..100; 100 for shared-tracker proof. */
+	val confidence: Int = 100,
 ) {
 
 	/** Stable identity for UI state while the group is on screen. */
@@ -126,11 +128,12 @@ class DuplicatesUseCase @Inject constructor(
 	 * same series, for the merge-duplicates sheet. Suggestions only — nothing here merges.
 	 *
 	 * Grouping is stricter than the add-time check, because a wrong group invites merging two
-	 * different series: titles must match exactly once normalized (no containment, so a sequel
-	 * whose name extends the original stays separate), alternative titles count, and prose never
-	 * groups with comics. A shared tracker link groups regardless of title, same as [invoke].
-	 * Groups are transitive — if A matches B by title and B matches C by tracker, all three are
-	 * one group — so the user sees the whole tangle at once.
+	 * different series: pairs must clear [DuplicateMatcher.SUGGEST_THRESHOLD] (fuzzy title/alt-title
+	 * tokens plus author, description and cover signals, with sequel and numbering guards), and
+	 * prose never groups with comics. A shared tracker link groups regardless of title, same as
+	 * [invoke]. Groups are transitive — if A matches B by title and B matches C by tracker, all
+	 * three are one group — so the user sees the whole tangle at once. Suggestions only: the user
+	 * confirms every merge.
 	 */
 	suspend fun scanLibrary(): List<DuplicateGroup> {
 		val rowsByManga = db.getFavouritesDao().findAllWithCategories().groupBy { it.manga.id }
@@ -139,19 +142,37 @@ class DuplicatesUseCase @Inject constructor(
 		}
 		val mangaById = rowsByManga.mapValues { (_, rows) -> rows.first().toManga() }
 		val unionFind = UnionFind(mangaById.keys)
-		// Exact normalized-title matches, keyed by kind so a novel never groups with its manga.
-		val firstByTitle = HashMap<Pair<Boolean, String>, Long>()
+		// Candidate pairs via an inverted index over title/author tokens, so a large library
+		// never pays for all-pairs comparison. Very common tokens carry no signal and are skipped.
+		val pairConfidence = HashMap<Pair<Long, Long>, Int>()
+		val tokenIndex = HashMap<String, MutableList<Long>>()
 		for (manga in mangaById.values) {
-			for (title in manga.allTitles()) {
-				val normalized = title.normalizeTitle()
-				if (normalized.length < MIN_NORMALIZED_LENGTH) {
-					continue
+			for (token in DuplicateMatcher.indexTokens(manga) + DuplicateMatcher.authorTokens(manga)) {
+				tokenIndex.getOrPut(token) { ArrayList() }.add(manga.id)
+			}
+		}
+		val maxTokenFrequency = maxOf(20, mangaById.size / 20)
+		val candidatePairs = HashSet<Pair<Long, Long>>()
+		for (ids in tokenIndex.values) {
+			if (ids.size < 2 || ids.size > maxTokenFrequency) {
+				continue
+			}
+			for (i in ids.indices) {
+				for (j in i + 1 until ids.size) {
+					candidatePairs.add(minOf(ids[i], ids[j]) to maxOf(ids[i], ids[j]))
 				}
-				val key = manga.isEpub to normalized
-				val first = firstByTitle.putIfAbsent(key, manga.id)
-				if (first != null) {
-					unionFind.union(first, manga.id)
-				}
+			}
+		}
+		for ((idA, idB) in candidatePairs) {
+			val a = mangaById.getValue(idA)
+			val b = mangaById.getValue(idB)
+			if (a.isEpub != b.isEpub) {
+				continue
+			}
+			val confidence = DuplicateMatcher.confidence(a, b)
+			if (confidence >= DuplicateMatcher.SUGGEST_THRESHOLD) {
+				pairConfidence[idA to idB] = confidence
+				unionFind.union(idA, idB)
 			}
 		}
 		// Shared tracker links: same remote entry on the same tracker.
@@ -199,9 +220,17 @@ class DuplicatesUseCase @Inject constructor(
 					.thenByDescending { it.chaptersCount }
 					.thenBy { it.manga.source.isLocal },
 			)
+			val hasSharedTracker = ids.count { it in trackerLinkedIds } >= 2
 			DuplicateGroup(
 				entries = entries,
-				hasSharedTracker = ids.count { it in trackerLinkedIds } >= 2,
+				hasSharedTracker = hasSharedTracker,
+				confidence = if (hasSharedTracker) {
+					100
+				} else {
+					pairConfidence.entries
+						.filter { (pair, _) -> pair.first in ids && pair.second in ids }
+						.minOfOrNull { it.value } ?: 100
+				},
 			)
 		}.sortedBy { it.entries.first().manga.title.lowercase() }
 	}

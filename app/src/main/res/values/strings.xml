@@ -969,6 +969,7 @@
     <string name="merge_duplicates_scanning">Scanning your library…</string>
     <string name="merge_duplicates_shared_tracker">Linked to the same tracker entry</string>
     <string name="merge_duplicates_same_title">Same title</string>
+    <string name="merge_duplicates_likely_match">Likely same series · %1$d%% match</string>
     <string name="merge_duplicates_keep">Keep this copy</string>
     <string name="merge_duplicates_keeping">Keeping this copy</string>
     <string name="merge_duplicates_confirm_title">Merge into “%1$s”?</string>

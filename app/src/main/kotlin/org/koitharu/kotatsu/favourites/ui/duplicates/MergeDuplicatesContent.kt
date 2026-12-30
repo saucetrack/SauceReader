@@ -166,13 +166,13 @@ private fun DuplicateGroupSection(
 ) {
 	Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
 		Text(
-			text = stringResource(
-				if (group.hasSharedTracker) {
-					R.string.merge_duplicates_shared_tracker
-				} else {
-					R.string.merge_duplicates_same_title
-				},
-			),
+			text = if (group.hasSharedTracker) {
+				stringResource(R.string.merge_duplicates_shared_tracker)
+			} else if (group.confidence >= 100) {
+				stringResource(R.string.merge_duplicates_same_title)
+			} else {
+				stringResource(R.string.merge_duplicates_likely_match, group.confidence)
+			},
 			style = MaterialTheme.typography.labelLarge,
 			color = MaterialTheme.colorScheme.primary,
 		)
