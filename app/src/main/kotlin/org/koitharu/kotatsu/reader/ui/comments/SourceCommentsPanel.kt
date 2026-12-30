@@ -667,6 +667,8 @@ class SourceCommentsPanel(
 							'section[id*="comment" i]', 'section[class*="comment" i]',
 							'div[id*="comment" i]', 'div[class*="comment" i]',
 							'div[id*="discussion" i]', 'div[class*="discussion" i]',
+							'section[id*="discussion" i]', 'section[class*="discussion" i]',
+							'section[id*="comments" i]', 'section[class*="comments" i]',
 							'[data-testid*="comment" i]'
 						];
 						for (var i = 0; i < selectors.length; i++) {
@@ -675,7 +677,7 @@ class SourceCommentsPanel(
 						}
 						var heads = document.querySelectorAll('h1,h2,h3,h4,[role="heading"]');
 						for (var k = 0; k < heads.length; k++) {
-							if (/^comments?\b/i.test(txt(heads[k]))) {
+							if (/^(comments?|discussion)\b/i.test(txt(heads[k]))) {
 								var node = heads[k];
 								for (var up = 0; up < 5 && node; up++) { add(node); node = node.parentElement; }
 							}
