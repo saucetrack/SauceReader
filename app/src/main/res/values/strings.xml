@@ -692,6 +692,9 @@
     <string name="saucetracker_connect_failed">Could not connect to SauceTracker. Check your connection and try again.</string>
     <string name="tracking_batch_done">Tracking updated: %1$s</string>
     <string name="tracking_batch_failed">%1$s failed</string>
+    <string name="tracking_batch_failed_auth">%1$s failed: sign in again in Settings, then retry</string>
+    <string name="tracking_batch_failed_notfound">%1$s failed: title not found there yet</string>
+    <string name="tracking_batch_failed_network">%1$s failed: network error, try again</string>
     <string name="comick_permissions_required">Comick needs both library changes and ongoing sync allowed. Sign in again and tick them on the Comick page</string>
     <string name="email_password_enter_hint">Enter your email and password to continue</string>
     <string name="downloaded">Downloaded</string>

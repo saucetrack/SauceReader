@@ -22,7 +22,11 @@ import org.koitharu.kotatsu.scrobbling.common.ui.config.ScrobblerConfigActivity
 import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceTrackRepository
 import javax.inject.Inject
 
-private const val CONNECT_URL = "https://saucetracker.vercel.app/connect?app=saucereader"
+// Preview connects as its own app variant so its key (SauceReader Preview) never
+// revokes the main app's SauceReader key, and vice versa.
+private val CONNECT_URL: String
+	get() = "https://saucetracker.vercel.app/connect?app=" +
+		if (org.koitharu.kotatsu.BuildConfig.BUILD_TYPE == "preview") "saucereader-preview" else "saucereader"
 
 /**
  * SauceTracker sign-in: one-tap connect only. The site hands back a single-use code through
@@ -53,7 +57,7 @@ class SauceTrackAuthActivity : BaseActivity<ActivitySaucetrackAuthBinding>(), Vi
 
 	private fun handleDeepLink(intent: Intent?) {
 		val data = intent?.data ?: return
-		if (data.scheme != "saucereader" || data.host != "auth") return
+		if ((data.scheme != "saucereader" && data.scheme != "saucereader-preview") || data.host != "auth") return
 		when {
 			data.getQueryParameter("error") == "cancelled" -> {
 				Toast.makeText(this, R.string.saucetracker_connect_cancelled, Toast.LENGTH_SHORT).show()

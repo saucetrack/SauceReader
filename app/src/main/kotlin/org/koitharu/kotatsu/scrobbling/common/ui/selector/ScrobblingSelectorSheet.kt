@@ -123,7 +123,15 @@ class ScrobblingSelectorSheet :
 				val nameRes = bits.getOrNull(0)?.toIntOrNull() ?: return@mapNotNull null
 				val name = getString(nameRes)
 				if (bits.getOrNull(1) == "1") name
-				else getString(R.string.tracking_batch_failed, name)
+				else getString(
+					when (bits.getOrNull(2)) {
+						"auth" -> R.string.tracking_batch_failed_auth
+						"notfound" -> R.string.tracking_batch_failed_notfound
+						"network" -> R.string.tracking_batch_failed_network
+						else -> R.string.tracking_batch_failed
+					},
+					name,
+				)
 			}
 			if (parts.isNotEmpty()) {
 				android.widget.Toast.makeText(
