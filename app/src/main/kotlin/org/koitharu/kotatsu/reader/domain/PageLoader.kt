@@ -396,9 +396,10 @@ class PageLoader @Inject constructor(
 		synchronized(tasks) { nextChapterPages }?.let { (id, pages) -> if (id == chapterId) return pages }
 		val result = runCatchingCancellable { nextChapter() }.onFailure { it.printStackTraceDebug() }
 		val pages = result.getOrNull()?.takeIf { it.isOnline() }
-		// A network error may pass, so it's asked again on the next page turn; anything else is the source's answer
+		// A network error may pass, so it's asked again on the next page turn; anything else is the source's answer.
+		// Limit errors (BatCave chapter cap) are cached too: retrying each page turn extends the cap.
 		val error = result.exceptionOrNull()
-		if (error !is IOException || error is CloudFlareException) {
+		if (error !is IOException || error is CloudFlareException || ChapterLimitBackoff.isLimitError(error)) {
 			synchronized(tasks) { nextChapterPages = chapterId to pages }
 		}
 		return pages

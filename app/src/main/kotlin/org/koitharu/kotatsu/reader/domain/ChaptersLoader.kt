@@ -45,7 +45,17 @@ class ChaptersLoader @Inject constructor(
 		if (hasPages(newChapter.id)) {
 			return false
 		}
-		val newPages = loadChapter(newChapter.id)
+		// Source chapter cap (e.g. BatCave): auto-loading the neighbour counts
+		// toward it, so pause automatic retries until the stated wait passes.
+		if (ChapterLimitBackoff.isCoolingDown(newChapter.id)) {
+			return false
+		}
+		val newPages = try {
+			loadChapter(newChapter.id)
+		} catch (e: Exception) {
+			ChapterLimitBackoff.recordFailure(newChapter.id, e)
+			throw e
+		}
 		if (newPages.isEmpty()) {
 			return false
 		}
@@ -72,14 +82,22 @@ class ChaptersLoader @Inject constructor(
 		val nextId = findAdjacentChapter(manga, currentId, isNext = true)?.id ?: return null
 		val chapter = mutex.withLock { chapters[nextId] } ?: return null
 		if (chapter.source.isNovelSource) return null
+		if (ChapterLimitBackoff.isCoolingDown(nextId)) return null
 		val repo = mangaRepositoryFactory.create(chapter.source) as? CachingMangaRepository ?: return null
-		return repo.getPages(checkNotNull(this.manga), chapter).mapIndexed { index, page ->
+		return try {
+			repo.getPages(checkNotNull(this.manga), chapter)
+		} catch (e: Exception) {
+			// Silent preload: record the cap so page turns stop hammering it.
+			if (ChapterLimitBackoff.recordFailure(nextId, e)) return null
+			throw e
+		}.mapIndexed { index, page ->
 			ReaderPage(page, index, nextId)
 		}
 	}
 
 	@CheckResult
 	suspend fun loadSingleChapter(chapterId: Long): Boolean {
+		ChapterLimitBackoff.clear(chapterId)
 		val pages = loadChapter(chapterId)
 		return mutex.withLock {
 			chapterPages.clear()

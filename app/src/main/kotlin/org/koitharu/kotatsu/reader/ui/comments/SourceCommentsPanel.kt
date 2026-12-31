@@ -442,6 +442,12 @@ class SourceCommentsPanel(
 							errorView.isVisible = false
 							webView.alpha = 1f
 						}
+						result?.contains("limit") == true -> {
+							progressBar.isVisible = false
+							loadingView.isVisible = false
+							errorText.text = context.getString(R.string.source_comments_limit)
+							errorView.isVisible = true
+						}
 						result?.contains("no") == true || remaining <= 0 -> {
 							progressBar.isVisible = false
 							loadingView.isVisible = false
@@ -913,6 +919,11 @@ class SourceCommentsPanel(
 					}
 					function tick() {
 						if (window.__srCommentsGen !== gen) return;
+						// Chapter-cap page (BatCave): stop driving the page, retrying extends the cap.
+						if (/chapter limit reached|too many requests|rate.?limit/i.test(txt(document.body).slice(0, 2000))) {
+							window.__srCommentsState = 'limit';
+							return;
+						}
 						var target = null;
 						try { target = findComments(); } catch (e) {}
 						if (target && !isChapterPage(target)) {
