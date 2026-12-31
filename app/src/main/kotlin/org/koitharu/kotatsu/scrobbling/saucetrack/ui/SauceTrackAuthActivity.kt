@@ -25,8 +25,14 @@ import javax.inject.Inject
 // Preview connects as its own app variant so its key (SauceReader Preview) never
 // revokes the main app's SauceReader key, and vice versa.
 private val CONNECT_URL: String
-	get() = "https://saucetracker.vercel.app/connect?app=" +
-		if (org.koitharu.kotatsu.BuildConfig.BUILD_TYPE == "preview") "saucereader-preview" else "saucereader"
+	get() = if (org.koitharu.kotatsu.BuildConfig.BUILD_TYPE == "preview") {
+		// Device label distinguishes this key server-side: reconnecting Preview
+		// revokes only the previous Preview key on this device.
+		"https://saucetracker.vercel.app/connect?app=saucereader-preview&device=" +
+			android.net.Uri.encode(android.os.Build.MODEL.orEmpty().take(40))
+	} else {
+		"https://saucetracker.vercel.app/connect?app=saucereader"
+	}
 
 /**
  * SauceTracker sign-in: one-tap connect only. The site hands back a single-use code through
