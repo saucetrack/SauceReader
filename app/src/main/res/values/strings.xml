@@ -1587,6 +1587,7 @@
 	<string name="source_comments_limit">This source has hit its chapter limit. Comments will load again after the limit resets.</string>
 	<string name="source_comments_open_full_page">Open full page</string>
 	<string name="source_comments_loading">Loading comments…</string>
+	<string name="source_comments_back_to_chapter">Back to chapter comments</string>
 	<string name="saucetracker_recommendations">Recommended by SauceTracker</string>
 	<string name="sync_trackers_now">Sync trackers now</string>
 	<string name="sync_trackers_now_summary">Refresh every linked title from SauceTracker, MangaUpdates, MyAnimeList and Comick; progress only ever moves forward</string>

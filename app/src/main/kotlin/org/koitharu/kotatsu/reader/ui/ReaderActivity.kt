@@ -169,7 +169,7 @@ class ReaderActivity :
 
 	private val closeSourceComments = object : OnBackPressedCallback(false) {
 		override fun handleOnBackPressed() {
-			sourceComments?.close()
+			sourceComments?.handleBack()
 		}
 	}
 

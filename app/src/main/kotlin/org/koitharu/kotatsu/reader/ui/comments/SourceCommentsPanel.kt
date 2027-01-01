@@ -77,6 +77,15 @@ class SourceCommentsPanel(
 	private var openState = false
 	private var commentsReady = false
 	private var watcherUrl: String? = null
+	// URL currently shown in the panel; differs from currentUrl (the chapter's own
+	// comments) after tapping a notification / other-chapter link inside the panel.
+	private var displayedUrl: String? = null
+	private var lastKnownUrl: String? = null
+	// Own back stack: WebView history cannot be trusted here (SPA route changes swap
+	// content inside the isolated, sibling-hidden DOM and strand the reader on a
+	// white screen with no way back to the chapter comments - ZE, 2027-01-01).
+	private val backStack = mutableListOf<String>()
+	private var navPollGeneration = 0
 
 	val isOpen: Boolean get() = openState
 
@@ -160,11 +169,7 @@ class SourceCommentsPanel(
 				setPadding(dp(16), dp(12), dp(16), dp(12))
 				setOnClickListener {
 					(parent as? View)?.isVisible = false
-					commentsReady = false
-					watcherUrl = null
-					webView.alpha = 0f
-					loadingView.isVisible = true
-					currentUrl?.let { webView.loadUrl(it) }
+					loadFresh(displayedUrl ?: currentUrl ?: return@setOnClickListener)
 				}
 			},
 		)
@@ -176,7 +181,7 @@ class SourceCommentsPanel(
 				setPadding(dp(16), dp(12), dp(16), dp(12))
 				setOnClickListener {
 					(parent as? View)?.isVisible = false
-					currentUrl?.let { url ->
+					(displayedUrl ?: currentUrl)?.let { url ->
 						runCatching {
 							context.startActivity(
 								android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)),
@@ -220,7 +225,35 @@ class SourceCommentsPanel(
 			}
 		}
 		webViewClient = object : WebViewClient() {
+			override fun shouldOverrideUrlLoading(
+				view: WebView?,
+				request: WebResourceRequest?,
+			): Boolean {
+				val url = request?.url?.toString() ?: return false
+				if (request.isForMainFrame && commentsReady && isRealNavigation(url)) {
+					// Notification / other-chapter link tapped inside the comments:
+					// load it fresh so its own comments get isolated, with the
+					// chapter comments kept on our back stack.
+					navigateTo(url)
+					return true
+				}
+				return false
+			}
+
 			override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+				if (url != null && url != displayedUrl && isRealNavigation(url)) {
+					// Redirect / full navigation we did not initiate: treat like a
+					// tapped link so the watcher restarts instead of leaving the
+					// early-hide opacity on a white screen forever.
+					if (commentsReady) lastKnownUrl?.let { backStack.add(it) }
+					displayedUrl = url
+					commentsReady = false
+					watcherUrl = null
+					commentsGeneration++
+					webView.alpha = 0f
+					loadingView.isVisible = true
+				}
+				lastKnownUrl = url ?: lastKnownUrl
 				errorView.isVisible = false
 				// Fallback for WebViews without document-start scripts: hide + scroll to
 				// the end immediately, so lazy comments start loading during page load.
@@ -245,6 +278,7 @@ class SourceCommentsPanel(
 				if (request?.isForMainFrame == true) {
 					progressBar.isVisible = false
 					loadingView.isVisible = false
+					backToChapterView.isVisible = backStack.isNotEmpty()
 					errorView.isVisible = true
 				}
 			}
@@ -308,7 +342,17 @@ class SourceCommentsPanel(
 		)
 	}
 
+	private val backToChapterView = TextView(context).apply {
+		text = context.getString(R.string.source_comments_back_to_chapter)
+		setTextColor(Color.WHITE)
+		gravity = Gravity.CENTER
+		setPadding(dp(16), dp(12), dp(16), dp(12))
+		isVisible = false
+		setOnClickListener { handleBack() }
+	}
+
 	init {
+		errorView.addView(backToChapterView)
 		root.addView(
 			scrim,
 			CoordinatorLayout.LayoutParams(
@@ -372,6 +416,9 @@ class SourceCommentsPanel(
 		if (!SourceCommentsPrefs.isEnabled(context) || openState) return
 		if (currentUrl == url && (commentsReady || watcherUrl == url)) return
 		currentUrl = url
+		displayedUrl = url
+		lastKnownUrl = url
+		backStack.clear()
 		commentsReady = false
 		watcherUrl = null
 		titleView.text = chapterTitle?.takeIf { it.isNotBlank() }
@@ -387,6 +434,11 @@ class SourceCommentsPanel(
 
 	fun open(url: String, chapterTitle: String?) {
 		val alreadyLoaded = currentUrl == url && webView.url != null
+		if (!alreadyLoaded) {
+			displayedUrl = url
+			lastKnownUrl = url
+			backStack.clear()
+		}
 		currentUrl = url
 		titleView.text = chapterTitle?.takeIf { it.isNotBlank() }
 			?: context.getString(R.string.source_comments)
@@ -405,6 +457,7 @@ class SourceCommentsPanel(
 		webView.alpha = if (commentsReady) 1f else 0f
 		refreshBubble()
 		onOpenChanged(true)
+		startNavPoll()
 		if (!alreadyLoaded) {
 			commentsReady = false
 			watcherUrl = null
@@ -422,8 +475,8 @@ class SourceCommentsPanel(
 	 */
 	private fun startCommentsWatcher(view: WebView) {
 		if (commentsReady) return
-		if (watcherUrl != null && watcherUrl == currentUrl) return
-		watcherUrl = currentUrl
+		if (watcherUrl != null && watcherUrl == displayedUrl) return
+		watcherUrl = displayedUrl
 		val generation = ++commentsGeneration
 		errorView.isVisible = false
 		progressBar.isVisible = true
@@ -446,12 +499,14 @@ class SourceCommentsPanel(
 							progressBar.isVisible = false
 							loadingView.isVisible = false
 							errorText.text = context.getString(R.string.source_comments_limit)
+							backToChapterView.isVisible = backStack.isNotEmpty()
 							errorView.isVisible = true
 						}
 						result?.contains("no") == true || remaining <= 0 -> {
 							progressBar.isVisible = false
 							loadingView.isVisible = false
 							errorText.text = context.getString(R.string.source_comments_not_found)
+							backToChapterView.isVisible = backStack.isNotEmpty()
 							errorView.isVisible = true
 						}
 						else -> poll(remaining - 1)
@@ -462,7 +517,71 @@ class SourceCommentsPanel(
 		poll(75)
 	}
 
+	/** Anchor-only changes (comment permalinks) are not navigations. */
+	private fun isRealNavigation(url: String): Boolean {
+		val from = lastKnownUrl ?: displayedUrl ?: return false
+		return url.substringBefore('#') != from.substringBefore('#')
+	}
+
+	private fun loadFresh(url: String) {
+		displayedUrl = url
+		lastKnownUrl = url
+		commentsReady = false
+		watcherUrl = null
+		commentsGeneration++
+		errorView.isVisible = false
+		webView.alpha = 0f
+		loadingView.isVisible = true
+		webView.loadUrl(url)
+	}
+
+	private fun navigateTo(url: String) {
+		(displayedUrl ?: lastKnownUrl)?.let { backStack.add(it) }
+		loadFresh(url)
+	}
+
+	/**
+	 * Android back while the panel is open: step back through in-panel navigations
+	 * (notification -> other chapter comments -> this chapter's comments) and only
+	 * close the panel when back at the chapter's own comments. Never stuck.
+	 */
+	fun handleBack() {
+		val previous = backStack.removeLastOrNull()
+		if (previous != null) {
+			loadFresh(previous)
+		} else {
+			close()
+		}
+	}
+
+	/**
+	 * SPA sources (Comix) swap routes without a page load: the new route renders
+	 * inside the isolated DOM whose siblings we hid, giving a white screen and no
+	 * onPageStarted to restart the watcher. Poll the URL while open and reload
+	 * any route change fresh, keeping the previous page on the back stack.
+	 */
+	private fun startNavPoll() {
+		val generation = ++navPollGeneration
+		fun poll() {
+			webView.postDelayed({
+				if (generation != navPollGeneration || !openState) return@postDelayed
+				webView.evaluateJavascript("location.href") { result ->
+					if (generation != navPollGeneration || !openState) return@evaluateJavascript
+					val url = result?.trim('"')?.takeIf { it.startsWith("http") }
+					if (url != null && commentsReady && isRealNavigation(url)) {
+						navigateTo(url)
+					} else if (url != null && !commentsReady) {
+						lastKnownUrl = url
+					}
+					poll()
+				}
+			}, 600L)
+		}
+		poll()
+	}
+
 	fun close() {
+		navPollGeneration++
 		if (!openState) return
 		openState = false
 		onOpenChanged(false)
@@ -685,6 +804,16 @@ class SourceCommentsPanel(
 						if (/\b(reply|replies)\b/i.test(t) && /\b(like|upvote|report|ago)\b/i.test(t)) s += 4;
 						if (/no comments? yet|be the first to comment|no discussion yet/i.test(t)) s += 8;
 						if (/sign in to comment|log in to comment|login to comment/i.test(t)) s += 6;
+						// Native comment systems with hashed classes (MangaDot):
+						// no comment-ish class names at all, but a Comments heading
+						// plus composer / sign-in / empty-state / reply signals.
+						var heads2 = el.querySelectorAll ? el.querySelectorAll('h1,h2,h3,h4,[role="heading"]') : [];
+						for (var h = 0; h < heads2.length; h++) {
+							if (/^comments?\b/i.test(txt(heads2[h])) &&
+								(hasComposer(el) || hasLoginPrompt(el) ||
+									/no comments? yet|be the first/i.test(t) ||
+									(/\breply\b/i.test(t) && /\bago\b/i.test(t)))) { s += 10; break; }
+						}
 						var r = el.getBoundingClientRect();
 						if (r.height > 140) s += 2;
 						if (r.height > 420) s += 2;
@@ -720,7 +849,7 @@ class SourceCommentsPanel(
 								for (var up = 0; up < 5 && node; up++) { add(node); node = node.parentElement; }
 							}
 						}
-						var fields = document.querySelectorAll('textarea,[contenteditable],[role="textbox"]');
+						var fields = document.querySelectorAll('textarea,[contenteditable],[role="textbox"],input[type="text"]');
 						for (var f = 0; f < fields.length; f++) {
 							if (isComposerField(fields[f])) {
 								var n = fields[f];
@@ -747,7 +876,13 @@ class SourceCommentsPanel(
 							var tag = el.tagName;
 							if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' ||
 								tag === 'TEXTAREA' || tag === 'SELECT') continue;
-							if (!/comment|discussion|disqus|cusdis|remark42|utterances|fb-comments/.test(meta(el)) &&
+							var hasCommentsHeading = false;
+							var hh = el.querySelectorAll ? el.querySelectorAll('h1,h2,h3,h4,[role="heading"]') : [];
+							for (var q = 0; q < hh.length; q++) {
+								if (/^comments?\b/i.test(txt(hh[q]))) { hasCommentsHeading = true; break; }
+							}
+							if (!hasCommentsHeading &&
+								!/comment|discussion|disqus|cusdis|remark42|utterances|fb-comments/.test(meta(el)) &&
 								tag !== 'IFRAME') continue;
 							if (isChapterPage(el)) continue;
 							var t = txt(el);
@@ -851,6 +986,11 @@ class SourceCommentsPanel(
 								}
 							}
 							if (node.style) {
+								// Fade-in-on-scroll sections (MangaDot) sit at
+								// opacity 0 until their observer fires; we may
+								// isolate before that, leaving a blank panel.
+								node.style.setProperty('opacity', '1', 'important');
+								node.style.setProperty('visibility', 'visible', 'important');
 								node.style.setProperty('overflow', 'visible', 'important');
 								node.style.setProperty('max-height', 'none', 'important');
 								node.style.setProperty('height', 'auto', 'important');
