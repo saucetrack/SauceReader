@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- The big update: merge duplicate favourites into one entry (you confirm every merge), an Upcoming estimate for when the next chapter is likely, two-way tracker sync that only ever moves progress forward, and import your library from SauceTracker in the background with progress notifications.
+- New Comick tracker alongside SauceTracker, MangaUpdates and MyAnimeList, with bulk tracking, auto-track and two-way sync.
+- SauceTracker recommendations rail in Explore, a shareable Reading Recap image from your stats, and extension health shown in smart search.
+- Source comments: a small bubble in the reader (only with the reader tools) opens the source site's own comment section in a side panel. Nothing is added at the end of chapters, and it can be turned off in Settings > Reading.
+- Automatic chapter loads now back off when a source enforces a chapter limit, instead of burning through the limit; opening a chapter yourself always goes through.
+- Automatic backups fall back to a folder you pick if the default location is unavailable, and exported backup files are now named saucereader_ instead of dropsauce_.
+- Google sync has been removed; SauceTracker connect and tracking are unchanged, and the app now points at saucetracker.vercel.app.
+
 ## 0.1.13 (2026-12-30)
 
 - Auto-track fixes: MangaUpdates/MyAnimeList scanning no longer stalls behind another tracker, exact matches with bracketed tracker notes (like "Book Eater (MKR)") now link automatically, and Track existing favourites now rescans Needs your pick with the improved matcher.
