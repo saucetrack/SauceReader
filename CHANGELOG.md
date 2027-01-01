@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Source comments: tapping a notification or another chapter's link inside the comments panel now loads that comment section properly instead of a white screen, and Android back steps back to this chapter's comments before closing the panel. MangaDot's native comment section is now recognised too.
+
 ## 0.1.14 (2027-01-01)
 
 - The big update: merge duplicate favourites into one entry (you confirm every merge), an Upcoming estimate for when the next chapter is likely, two-way tracker sync that only ever moves progress forward, and import your library from SauceTracker in the background with progress notifications.
