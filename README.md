@@ -50,7 +50,8 @@ After that, updates appear at the top of the app — tap to update, no manual do
 - **Chapters update on open** — opening a story fetches its latest chapters from the
   source automatically, no manual refresh.
 - **Bulk tracking across all your trackers** — tap Tracking, pick the story on the
-  SauceTracker tab, swipe to MangaUpdates and pick it there too, then MyAnimeList.
+  SauceTracker tab, swipe to MangaUpdates and pick it there too, then MyAnimeList
+  and Comick.
   Nothing saves until you tap **Done** — then every tracker you staged is linked
   together at once, instead of tracking the same story one site at a time.
 - **Auto-track on favourite** — opt in per tracker and adding a comic to favourites

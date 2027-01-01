@@ -539,6 +539,7 @@ private fun ServicesScreen(
 					ScrobblerService.SAUCETRACK,
 					ScrobblerService.MANGAUPDATES,
 					ScrobblerService.MAL,
+					ScrobblerService.COMICK,
 				)
 				SettingsGroup(title = stringResource(R.string.auto_track_on_favourite)) {
 					services.forEach { svc ->

@@ -16,6 +16,9 @@ import org.koitharu.kotatsu.scrobbling.common.data.TrackerRateLimitRegistry
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerType
+import org.koitharu.kotatsu.scrobbling.comick.data.ComickAuthenticator
+import org.koitharu.kotatsu.scrobbling.comick.data.ComickInterceptor
+import org.koitharu.kotatsu.scrobbling.comick.domain.ComickScrobbler
 import org.koitharu.kotatsu.scrobbling.mal.data.MALAuthenticator
 import org.koitharu.kotatsu.scrobbling.mal.data.MALInterceptor
 import org.koitharu.kotatsu.scrobbling.mal.domain.MALScrobbler
@@ -28,8 +31,8 @@ import org.koitharu.kotatsu.scrobbling.saucetrack.domain.SauceTrackScrobbler
 import javax.inject.Singleton
 
 /**
- * SauceReader trackers are only SauceTrack, MangaUpdates and MyAnimeList. Upstream DropSauce's
- * AniList, Kitsu, Shikimori, MangaBaka and Comick scrobblers were removed in this fork.
+ * SauceReader trackers: SauceTracker, MangaUpdates, MyAnimeList and Comick (added back
+ * 2027-01-01 at ZE's request). AniList, Kitsu, Shikimori and MangaBaka stay removed.
  */
 @Module
 @InstallIn(SingletonComponent::class)
@@ -82,6 +85,21 @@ object ScrobblingModule {
 
 	@Provides
 	@Singleton
+	@ScrobblerType(ScrobblerService.COMICK)
+	fun provideComickHttpClient(
+		@BaseHttpClient baseHttpClient: OkHttpClient,
+		authenticator: ComickAuthenticator,
+		@ScrobblerType(ScrobblerService.COMICK) storage: ScrobblerStorage,
+		rateLimits: TrackerRateLimitRegistry,
+	): OkHttpClient = baseHttpClient.newBuilder().apply {
+		authenticator(authenticator)
+		addInterceptor(ComickInterceptor(storage))
+		addInterceptor(TrackerRateLimitInterceptor(rateLimits.limiter(ScrobblerService.COMICK)))
+		addInterceptor(CloudFlareInterceptor())
+	}.build()
+
+	@Provides
+	@Singleton
 	@ScrobblerType(ScrobblerService.MAL)
 	fun provideMALStorage(
 		@ApplicationContext context: Context,
@@ -102,14 +120,23 @@ object ScrobblingModule {
 	): ScrobblerStorage = ScrobblerStorage(context, ScrobblerService.MANGAUPDATES)
 
 	@Provides
+	@Singleton
+	@ScrobblerType(ScrobblerService.COMICK)
+	fun provideComickStorage(
+		@ApplicationContext context: Context,
+	): ScrobblerStorage = ScrobblerStorage(context, ScrobblerService.COMICK)
+
+	@Provides
 	@ElementsIntoSet
 	fun provideScrobblers(
 		malScrobbler: MALScrobbler,
 		sauceTrackScrobbler: SauceTrackScrobbler,
 		mangaUpdatesScrobbler: MangaUpdatesScrobbler,
+		comickScrobbler: ComickScrobbler,
 	): Set<@JvmSuppressWildcards Scrobbler> = setOf(
 		sauceTrackScrobbler,
 		mangaUpdatesScrobbler,
 		malScrobbler,
+		comickScrobbler,
 	)
 }

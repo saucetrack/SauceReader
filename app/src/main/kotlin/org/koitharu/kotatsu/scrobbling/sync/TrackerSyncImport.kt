@@ -51,7 +51,7 @@ data class SauceImportResult(
 /**
  * Two-way tracker sync and SauceTracker library import (Services settings).
  *
- * Sync covers every connected tracker (SauceTracker, MangaUpdates, MyAnimeList): each linked
+ * Sync covers every connected tracker (SauceTracker, MangaUpdates, MyAnimeList, Comick): each linked
  * title is refreshed from the tracker (status, score, chapter), local progress only ever
  * advances to the tracker's chapter, and a local chapter ahead of the tracker is pushed up.
  * Nothing is ever moved backwards on either side.

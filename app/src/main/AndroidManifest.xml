@@ -846,6 +846,16 @@
 				<data android:scheme="saucereader" android:host="mangaupdates-auth" />
 			</intent-filter>
 
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+
+				<!-- Comick only accepts host-less reverse-domain redirects: app.saucetrack.reader:/comick-auth -->
+				<data android:scheme="app.saucetrack.reader" />
+			</intent-filter>
+
 		</activity>
 		<activity
 			android:name="org.koitharu.kotatsu.settings.sources.catalog.SourcesCatalogActivity"

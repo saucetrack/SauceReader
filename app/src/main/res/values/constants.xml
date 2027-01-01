@@ -6,6 +6,10 @@
 	<string name="url_user_manual" translatable="false">https://github.com/saucetrack/SauceReader#readme</string>
 	<string name="github_updates_repo" translatable="false">saucetrack/SauceReader</string>
 	<string name="mal_clientId" translatable="false">ef3d866b4e95a10188902e5a9d29bda9</string>
+	<!-- Public native OAuth client id from comick.dev/developers/apps (SauceReader app,
+	     callback app.saucetrack.reader:/comick-auth, library write enabled). Empty until
+	     registered; Comick sign-in then reports setup needed instead of opening a broken page. -->
+	<string name="comick_clientId" translatable="false"></string>
 	<string name="url_discord_store" translatable="false">https://play.google.com/store/apps/details?id=com.discord</string>
 	<string name="discord_app_id" translatable="false">1584556868699816008</string>
 	<string name="app_icon_url" translatable="false">https://raw.githubusercontent.com/saucetrack/SauceReader/main/assets/saucereader-icon.png</string>
