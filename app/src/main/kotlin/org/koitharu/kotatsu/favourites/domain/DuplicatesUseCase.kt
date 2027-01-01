@@ -30,6 +30,26 @@ class MangaDuplicate(
 )
 
 /**
+ * One set of favourites that look like the same series, from [DuplicatesUseCase.scanLibrary].
+ * Entries are ordered keeper-first: the copy worth keeping (furthest read, then most chapters)
+ * leads, but the user always confirms — and can pick a different keeper — before anything merges.
+ *
+ * @param hasSharedTracker true when at least two entries are linked to the same remote tracker
+ * entry, which is proof rather than a title guess
+ */
+class DuplicateGroup(
+	val entries: List<MangaDuplicate>,
+	val hasSharedTracker: Boolean,
+	/** Weakest link that formed the group, 0..100; 100 for shared-tracker proof. */
+	val confidence: Int = 100,
+) {
+
+	/** Stable identity for UI state while the group is on screen. */
+	val key: String
+		get() = entries.map { it.manga.id }.sorted().joinToString(",")
+}
+
+/**
  * Finds favourites that are probably the same series as [manga], ported from mihon's
  * `GetDuplicateLibraryManga`. Two independent signals:
  *
@@ -104,6 +124,118 @@ class DuplicatesUseCase @Inject constructor(
 	}
 
 	/**
+	 * Library-wide version of [invoke]: every favourite grouped with the ones that look like the
+	 * same series, for the merge-duplicates sheet. Suggestions only — nothing here merges.
+	 *
+	 * Grouping is stricter than the add-time check, because a wrong group invites merging two
+	 * different series: pairs must clear [DuplicateMatcher.SUGGEST_THRESHOLD] (fuzzy title/alt-title
+	 * tokens plus author, description and cover signals, with sequel and numbering guards), and
+	 * prose never groups with comics. A shared tracker link groups regardless of title, same as
+	 * [invoke]. Groups are transitive — if A matches B by title and B matches C by tracker, all
+	 * three are one group — so the user sees the whole tangle at once. Suggestions only: the user
+	 * confirms every merge.
+	 */
+	suspend fun scanLibrary(): List<DuplicateGroup> {
+		val rowsByManga = db.getFavouritesDao().findAllWithCategories().groupBy { it.manga.id }
+		if (rowsByManga.size < 2) {
+			return emptyList()
+		}
+		val mangaById = rowsByManga.mapValues { (_, rows) -> rows.first().toManga() }
+		val unionFind = UnionFind(mangaById.keys)
+		// Candidate pairs via an inverted index over title/author tokens, so a large library
+		// never pays for all-pairs comparison. Very common tokens carry no signal and are skipped.
+		val pairConfidence = HashMap<Pair<Long, Long>, Int>()
+		val tokenIndex = HashMap<String, MutableList<Long>>()
+		for (manga in mangaById.values) {
+			for (token in DuplicateMatcher.indexTokens(manga) + DuplicateMatcher.descriptionIndexTokens(manga)) {
+				tokenIndex.getOrPut(token) { ArrayList() }.add(manga.id)
+			}
+		}
+		val maxTokenFrequency = maxOf(20, mangaById.size / 20)
+		val candidatePairs = HashSet<Pair<Long, Long>>()
+		for (ids in tokenIndex.values) {
+			if (ids.size < 2 || ids.size > maxTokenFrequency) {
+				continue
+			}
+			for (i in ids.indices) {
+				for (j in i + 1 until ids.size) {
+					candidatePairs.add(minOf(ids[i], ids[j]) to maxOf(ids[i], ids[j]))
+				}
+			}
+		}
+		for ((idA, idB) in candidatePairs) {
+			val a = mangaById.getValue(idA)
+			val b = mangaById.getValue(idB)
+			if (a.isEpub != b.isEpub) {
+				continue
+			}
+			val confidence = DuplicateMatcher.confidence(a, b)
+			if (confidence >= DuplicateMatcher.SUGGEST_THRESHOLD) {
+				pairConfidence[idA to idB] = confidence
+				unionFind.union(idA, idB)
+			}
+		}
+		// Shared tracker links: same remote entry on the same tracker.
+		val trackerLinkedIds = HashSet<Long>()
+		val linksByTarget = db.getScrobblingDao().findAllLinks()
+			.filter { it.mangaId in mangaById }
+			.groupBy { it.scrobbler to it.targetId }
+		for (links in linksByTarget.values) {
+			val ids = links.map { it.mangaId }.distinct()
+			if (ids.size < 2) {
+				continue
+			}
+			// Still split by kind: a prose and a comic entry linked to one tracker record are a
+			// linking mistake to surface separately, not a merge to offer.
+			for ((_, sameKind) in ids.groupBy { mangaById.getValue(it).isEpub }) {
+				if (sameKind.size < 2) {
+					continue
+				}
+				trackerLinkedIds.addAll(sameKind)
+				for (id in sameKind.drop(1)) {
+					unionFind.union(sameKind.first(), id)
+				}
+			}
+		}
+		val groupedIds = mangaById.keys.groupBy { unionFind.find(it) }.values.filter { it.size >= 2 }
+		if (groupedIds.isEmpty()) {
+			return emptyList()
+		}
+		val chaptersDao = db.getChaptersDao()
+		val historyDao = db.getHistoryDao()
+		return groupedIds.map { ids ->
+			val entries = ids.map { id ->
+				val manga = mangaById.getValue(id)
+				MangaDuplicate(
+					manga = manga,
+					chaptersCount = chaptersDao.count(id),
+					categories = rowsByManga.getValue(id).mapNotNull { row ->
+						row.categories.singleOrNull()?.takeIf { it.deletedAt == 0L }?.title
+					}.distinct(),
+					progress = historyDao.find(id)?.percent ?: PROGRESS_NONE,
+					canReplace = !manga.source.isLocal,
+				)
+			}.sortedWith(
+				compareByDescending<MangaDuplicate> { it.progress }
+					.thenByDescending { it.chaptersCount }
+					.thenBy { it.manga.source.isLocal },
+			)
+			val hasSharedTracker = ids.count { it in trackerLinkedIds } >= 2
+			DuplicateGroup(
+				entries = entries,
+				hasSharedTracker = hasSharedTracker,
+				confidence = if (hasSharedTracker) {
+					100
+				} else {
+					pairConfidence.entries
+						.filter { (pair, _) -> pair.first in ids && pair.second in ids }
+						.minOfOrNull { it.value } ?: 100
+				},
+			)
+		}.sortedBy { it.entries.first().manga.title.lowercase() }
+	}
+
+	/**
 	 * Chapters known for [manga] without asking the network, or `null` when nothing is stored yet.
 	 * Used to show a count immediately while [fetchChaptersCount] catches up.
 	 */
@@ -142,6 +274,38 @@ class DuplicatesUseCase @Inject constructor(
 		for (c in this@normalizeTitle) {
 			if (c.isLetterOrDigit()) {
 				append(c.lowercaseChar())
+			}
+		}
+	}
+
+	/** Disjoint-set over favourite ids, so title and tracker matches chain into one group. */
+	private class UnionFind(ids: Collection<Long>) {
+
+		private val parent = HashMap<Long, Long>(ids.size).apply {
+			for (id in ids) {
+				put(id, id)
+			}
+		}
+
+		fun find(id: Long): Long {
+			var root = id
+			while (parent.getValue(root) != root) {
+				root = parent.getValue(root)
+			}
+			var current = id
+			while (parent.getValue(current) != root) {
+				val next = parent.getValue(current)
+				parent[current] = root
+				current = next
+			}
+			return root
+		}
+
+		fun union(a: Long, b: Long) {
+			val rootA = find(a)
+			val rootB = find(b)
+			if (rootA != rootB) {
+				parent[rootB] = rootA
 			}
 		}
 	}

@@ -208,18 +208,9 @@
     <string name="create_backup">สร้างไฟล์สำรองข้อมูล</string>
     <string name="restore_backup">กู้คืนข้อมูลสำรอง</string>
     <string name="create_backup_summary">บันทึกคลัง ประวัติ และการตั้งค่าเป็นไฟล์</string>
-    <string name="restore_from_tachiyomi">กู้คืนจาก Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">นำเข้าไฟล์สำรองข้อมูลจาก Tachiyomi หรือ Mihon</string>
     <string name="periodic_backups_summary">สำรองข้อมูลอัตโนมัติตามกำหนดเวลา</string>
     <string name="other_apps">แอปอื่น</string>
-    <string name="export_to_mihon">ส่งออกสำหรับ Mihon</string>
-    <string name="export_to_mihon_summary">บันทึกรายการโปรดและความคืบหน้าการอ่านเป็นไฟล์สำรองของ Mihon</string>
     <string name="export_to_mihon_done">ส่งออกแล้ว %1$d เรื่อง</string>
-    <string name="export_to_mihon_done_partial">ส่งออกแล้ว %1$d เรื่อง ข้าม %2$d เรื่องที่ไม่มีส่วนขยาย Mihon</string>
-    <string name="migrate_from_kotatsu">ย้ายคลังจาก Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">ย้ายข้อมูลสำรอง Kotatsu ที่กู้คืนแล้วไปยังส่วนขยายที่ติดตั้งไว้</string>
-    <string name="migrate_from_kotatsu_confirm">ระบบจะย้ายคลัง Kotatsu ที่กู้คืนแล้วไปยังส่วนขยายที่ตรงกัน โดยนำรายการโปรด ประวัติ บุ๊กมาร์ก และการติดตามมาด้วย ใช้เวลาไม่นาน และตอนของแต่ละเรื่องจะโหลดเมื่อเปิดอ่านครั้งแรก โปรดติดตั้งส่วนขยายที่ตรงกันก่อน ทำต่อเลยไหม</string>
-    <string name="kotatsu_migration_running">กำลังย้ายคลัง Kotatsu…</string>
     <string name="kotatsu_migration_progress">กำลังย้าย… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">ย้ายข้อมูลเสร็จสิ้น</string>
     <string name="kotatsu_migration_result">แปลงแล้ว %1$d จาก %2$d เรื่อง</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">เฉพาะมังงะ</string>
     <string name="novels_only">เฉพาะนิยาย</string>
     <string name="store_kind_mixed">มังงะและนิยาย</string>
-    <string name="stores_supported_kinds_note">แอปรองรับส่วนขยายมังงะของ Mihon ส่วนขยายนิยายของ Tsundoku และปลั๊กอินนิยายของ LNReader เพียงวาง URL ดัชนีร้านค้า ระบบจะตรวจจับประเภทให้อัตโนมัติ</string>
     <string name="no_novel_extension_installed">ไม่พบส่วนขยายนิยาย</string>
     <string name="random">สุ่ม</string>
     <string name="categories_delete_confirm">ลบหมวดหมู่รายการโปรดที่เลือกใช่ไหม\nเรื่องทั้งหมดในหมวดหมู่นี้จะหายไปและไม่สามารถกู้คืนได้</string>
@@ -804,8 +794,6 @@
     <string name="onboarding_sync_title">ซิงค์และกู้คืน</string>
     <string name="onboarding_sync_description">ลงชื่อเข้าใช้ด้วย Google เพื่อซิงค์คลังข้ามอุปกรณ์ หรือกู้คืนไฟล์สำรองเพื่ออ่านต่อจากที่ค้างไว้</string>
     <string name="onboarding_restore_description">กู้คืนไฟล์สำรองเพื่ออ่านต่อจากจุดที่ค้างไว้</string>
-    <string name="onboarding_restore_dropsauce">กู้คืนข้อมูลสำรอง Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">กู้คืนรายการโปรด Tachi</string>
     <string name="onboarding_visit_website">เข้าชมเว็บไซต์</string>
     <string name="onboarding_default_destination">ใช้พื้นที่จัดเก็บเริ่มต้นของแอป</string>
     <string name="onboarding_full_black_oled">ดำสนิทสำหรับหน้าจอ OLED</string>
@@ -943,7 +931,6 @@
     <string name="show_pages_thumbs">แสดงภาพย่อของหน้า</string>
     <string name="show_pages_thumbs_summary">เปิดใช้แท็บ \"หน้า\" ในหน้ารายละเอียด</string>
     <string name="error_no_data_received">ไม่ได้รับข้อมูลจากเซิร์ฟเวอร์</string>
-    <string name="unsupported_backup_message">โปรดเลือกไฟล์สำรองข้อมูลของ DropSauce หรือ Mihon ที่ถูกต้อง</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d ชม.</string>
     <!-- Short minutes format pattern -->
@@ -1265,7 +1252,6 @@
     <string name="details_ui_expressive">จัดกึ่งกลาง</string>
     <string name="details_ui_compact">กะทัดรัด</string>
     <string name="details_backdrop">ใช้ปกใหญ่เป็นพื้นหลัง</string>
-    <string name="details_backdrop_summary">แสดงภาพปกขนาดใหญ่ด้านบนเป็นฉากหลัง (สไตล์ Tachiyomi)</string>
     <string name="details_backdrop_blur">ความเบลอฉากหลัง</string>
     <string name="details_backdrop_blur_none">ไม่เบลอ</string>
     <string name="details_backdrop_blur_light">เบา</string>

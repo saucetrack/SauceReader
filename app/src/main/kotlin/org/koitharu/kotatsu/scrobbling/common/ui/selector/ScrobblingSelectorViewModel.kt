@@ -297,10 +297,10 @@ class ScrobblingSelectorViewModel @Inject constructor(
 					}
 				}
 					.fold(
-						onSuccess = { name to true },
+						onSuccess = { Triple(name, true, "") },
 						onFailure = { error ->
 							error.printStackTraceDebug()
-							name to false
+							Triple(name, false, failureReason(error))
 						},
 					)
 			}
@@ -312,9 +312,26 @@ class ScrobblingSelectorViewModel @Inject constructor(
 						.map { (pair, _) -> pair.first.scrobblerService.id },
 				)
 			}
-			// "nameResId:1|nameResId:0" — the sheet resolves names and wording.
-			onSummary.call(results.joinToString("|") { (nameRes, ok) -> "$nameRes:${if (ok) 1 else 0}" })
+			// "nameResId:1|nameResId:0:reason" — the sheet resolves names and wording.
+			onSummary.call(results.joinToString("|") { (nameRes, ok, reason) ->
+				"$nameRes:${if (ok) 1 else 0}:$reason"
+			})
 			onClose.call(Unit)
+		}
+	}
+
+	/** Short reason code so the summary can say why, not just "failed". */
+	private fun failureReason(error: Throwable): String {
+		val text = generateSequence(error) { it.cause }
+			.joinToString(" ") { "${it.javaClass.simpleName} ${it.message.orEmpty()}" }
+			.lowercase()
+		return when {
+			"401" in text || "403" in text || "unauthorized" in text || "invalid_api_key" in text ||
+				"revoked" in text || "not signed in" in text || "sign in" in text -> "auth"
+			"404" in text || "not_found" in text || "not found" in text || "title_not_found" in text -> "notfound"
+			"timeout" in text || "unable to resolve" in text || "failed to connect" in text ||
+				"network" in text || "ioexception" in text -> "network"
+			else -> "error"
 		}
 	}
 

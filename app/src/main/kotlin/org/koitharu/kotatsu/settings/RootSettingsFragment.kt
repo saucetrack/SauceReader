@@ -53,7 +53,6 @@ import org.koitharu.kotatsu.settings.compose.SettingsItem
 import org.koitharu.kotatsu.settings.compose.SettingsScaffold
 import org.koitharu.kotatsu.settings.sources.ExtensionsSettingsFragment
 import org.koitharu.kotatsu.settings.tracker.TrackerSettingsFragment
-import org.koitharu.kotatsu.sync.SyncFeature
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -109,15 +108,6 @@ private enum class SettingsSection(
 	val summaryRes: IntArray,
 	val fragmentClass: Class<out Fragment>?, // null = not in this version of the app
 ) {
-	SYNC(
-		R.string.google_drive_sync, R.drawable.ic_gdrive, "sync",
-		if (SyncFeature.IS_AVAILABLE) {
-			intArrayOf(R.string.sync_sign_in, R.string.sync_frequency)
-		} else {
-			intArrayOf(R.string.sync_fdroid_summary)
-		},
-		SyncFeature.settingsFragmentClass,
-	),
 	APPEARANCE(
 		R.string.appearance, R.drawable.ic_appearance, "appearance",
 		intArrayOf(R.string.theme, R.string.list_mode, R.string.language),

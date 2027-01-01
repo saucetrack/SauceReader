@@ -32,7 +32,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.roundToInt
 
-private const val SITE_URL = "https://sauce-track.vercel.app"
+private const val SITE_URL = "https://saucetracker.vercel.app"
 private const val API_URL = "$SITE_URL/api/v1"
 private const val SEARCH_LIMIT = 20
 private const val RATING_MAX = 10f
@@ -43,7 +43,7 @@ private const val LIST_CACHE_MS = 60_000L
 private const val KEY_DISPLAY_NAME = "connect_display_name"
 
 /**
- * SauceTrack (sauce-track.vercel.app) as a tracker.
+ * SauceTrack (saucetracker.vercel.app) as a tracker.
  *
  * Auth is a user-pasted API key from the site's Settings -> API keys, stored as the access token
  * and sent as a Bearer token by [SauceTrackInterceptor]. A full-scope key is required: a
@@ -65,6 +65,14 @@ class SauceTrackRepository @Inject constructor(
 
 	@Volatile
 	private var listCache: Pair<Long, List<JSONObject>>? = null
+
+	/** Display name captured by one-tap connect, available before any loadUser() call. */
+	val connectedDisplayName: String?
+		get() = if (isAuthorized) {
+			storage[KEY_DISPLAY_NAME]?.takeIf { it.isNotBlank() } ?: cachedUser?.nickname
+		} else {
+			null
+		}
 
 	/** Where API keys are created; the sign-in flow itself is the paste-key screen. */
 	override val oauthUrl: String

@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatDelegate
@@ -37,8 +36,9 @@ import org.koitharu.kotatsu.kotatsumigration.domain.KotatsuMigrationManager
 import org.koitharu.kotatsu.kotatsumigration.ui.showExtensionInstallPromptDialog
 import org.koitharu.kotatsu.kotatsumigration.ui.showKotatsuMigrationCompleteDialog
 import org.koitharu.kotatsu.main.ui.MainActivity
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceTrackRepository
+import org.koitharu.kotatsu.scrobbling.saucetrack.ui.SauceTrackAuthActivity
 import org.koitharu.kotatsu.settings.compose.DropSauceTheme
-import org.koitharu.kotatsu.sync.SyncFeature
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -48,6 +48,11 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
 
     @Inject
     lateinit var migrationManager: KotatsuMigrationManager
+
+    @Inject
+    lateinit var sauceTrackRepository: SauceTrackRepository
+
+    private var sauceTrackerConnectedName by mutableStateOf<String?>(null)
 
     private var permissionStates by mutableStateOf(OnboardingPermissions(false, false, false))
 
@@ -66,10 +71,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         if (uri != null) RestoreDialogFragment.show(supportFragmentManager, uri)
     }
 
-    private val googleSignInLauncher = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult(),
-    ) { result -> if (result.resultCode == RESULT_OK) viewModel.handleGoogleSignInResult(result.data) }
-
     private val installPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { refreshPermissionStates() }
@@ -87,17 +88,6 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         setContentView(ActivityOnboardingBinding.inflate(layoutInflater))
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        viewModel.onGoogleSignInLaunch.observeEvent(this) { consent ->
-            googleSignInLauncher.launch(IntentSenderRequest.Builder(consent).build())
-        }
-        viewModel.onGoogleSignInCompleted.observeEvent(this) { success ->
-            Toast.makeText(
-                this,
-                if (success) R.string.sync_completed else R.string.sync_error,
-                Toast.LENGTH_LONG,
-            ).show()
-            if (success) syncStepDone++
-        }
         viewModel.onBackupRestored.observeEvent(this) { result ->
             val text = if (result.error != null) {
                 result.error.getDisplayMessage(resources)
@@ -123,6 +113,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         }
 
         refreshPermissionStates()
+        refreshSauceTrackerState()
         setupComposeContent()
     }
 
@@ -130,6 +121,9 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         super.onResume()
         viewModel.refreshStorageSummary()
         refreshPermissionStates()
+        // Returning from the one-tap connect browser flow lands here; reflect the linked
+        // account immediately instead of still offering to connect.
+        refreshSauceTrackerState()
         clearAmoledIfLightMode()
     }
 
@@ -157,6 +151,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                     isLoading = loading,
                     permissions = permissionStates,
                     syncStepDone = syncStepDone,
+                    sauceTrackerConnectedName = sauceTrackerConnectedName,
                     actions = OnboardingActions(
                         onThemeChange = { mode ->
                             if (viewModel.selectedTheme.value != mode) {
@@ -183,7 +178,7 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                         onPermissionInstall = ::requestInstallPermission,
                         onPermissionNotifications = ::requestNotificationsPermission,
                         onPermissionBattery = ::requestBatteryOptimizationPermission,
-                        onSignInGoogle = if (SyncFeature.IS_AVAILABLE) viewModel::launchGoogleSignIn else null,
+                        onSignInGoogle = null, // Google Drive sync removed; slide is backup/restore only
                         onRestoreDropSauce = {
                             restoreDropSauceLauncher.launch(arrayOf("*/*"))
                         },
@@ -191,10 +186,9 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                             restoreTachiyomiLauncher.launch(arrayOf("*/*"))
                         },
                         onCreateSauceTrackerAccount = {
-                            openExternalLink(
-                                SAUCETRACKER_SIGNUP_URL,
-                                getString(R.string.onboarding_saucetracker_signup),
-                            )
+                            // One-tap connect: /connect handles sign-up, sign-in and approval,
+                            // then returns via saucereader://auth so the account actually links.
+                            startActivity(Intent(this, SauceTrackAuthActivity::class.java))
                         },
                         onFinish = {
                             viewModel.completeOnboarding()
@@ -204,6 +198,15 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
                     ),
                 )
             }
+        }
+    }
+
+    private fun refreshSauceTrackerState() {
+        sauceTrackerConnectedName = if (sauceTrackRepository.isAuthorized) {
+            sauceTrackRepository.connectedDisplayName?.takeIf { it.isNotBlank() }
+                ?: getString(R.string.saucetrack_account)
+        } else {
+            null
         }
     }
 
@@ -279,5 +282,3 @@ class OnboardingActivity : BaseActivity<ActivityOnboardingBinding>() {
         }
     }
 }
-
-private const val SAUCETRACKER_SIGNUP_URL = "https://sauce-track.vercel.app/signup"

@@ -208,18 +208,9 @@
     <string name="create_backup">Tạo bản sao lưu</string>
     <string name="restore_backup">Khôi phục bản sao lưu</string>
     <string name="create_backup_summary">Lưu thư viện, lịch sử và cài đặt ra tệp</string>
-    <string name="restore_from_tachiyomi">Khôi phục từ Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">Nhập bản sao lưu được tạo từ Tachiyomi hoặc Mihon</string>
     <string name="periodic_backups_summary">Tự động sao lưu theo lịch</string>
     <string name="other_apps">Ứng dụng khác</string>
-    <string name="export_to_mihon">Xuất sang Mihon</string>
-    <string name="export_to_mihon_summary">Lưu mục yêu thích và tiến độ đọc thành tệp sao lưu Mihon</string>
     <string name="export_to_mihon_done">Đã xuất %1$d truyện</string>
-    <string name="export_to_mihon_done_partial">Đã xuất %1$d truyện, bỏ qua %2$d truyện không có tiện ích Mihon</string>
-    <string name="migrate_from_kotatsu">Chuyển thư viện Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Chuyển bản sao lưu Kotatsu đã khôi phục sang các tiện ích mở rộng đã cài</string>
-    <string name="migrate_from_kotatsu_confirm">Thao tác này sẽ chuyển thư viện Kotatsu đã khôi phục sang các tiện ích tương ứng đã cài, giữ nguyên yêu thích, lịch sử, dấu trang và theo dõi. Quá trình này diễn ra rất nhanh — danh sách chương của từng truyện sẽ được tải khi bạn mở lần đầu. Hãy cài sẵn các tiện ích tương ứng trước nhé. Tiếp tục?</string>
-    <string name="kotatsu_migration_running">Đang chuyển thư viện Kotatsu…</string>
     <string name="kotatsu_migration_progress">Đang chuyển… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Đã chuyển xong</string>
     <string name="kotatsu_migration_result">Đã chuyển %1$d / %2$d truyện</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">Chỉ manga</string>
     <string name="novels_only">Chỉ tiểu thuyết</string>
     <string name="store_kind_mixed">Manga &amp; tiểu thuyết</string>
-    <string name="stores_supported_kinds_note">Ứng dụng hỗ trợ tiện ích manga Mihon, tiện ích tiểu thuyết Tsundoku và plugin tiểu thuyết LNReader. Chỉ cần dán URL chỉ mục kho, loại kho sẽ được tự động nhận diện.</string>
     <string name="no_novel_extension_installed">Chưa có tiện ích tiểu thuyết</string>
     <string name="random">Ngẫu nhiên</string>
     <string name="categories_delete_confirm">Bạn có chắc muốn xóa các danh mục yêu thích đã chọn?\nToàn bộ truyện trong đó sẽ bị xóa và không thể khôi phục.</string>
@@ -804,8 +794,6 @@
     <string name="onboarding_sync_title">Đồng bộ &amp; Khôi phục</string>
     <string name="onboarding_sync_description">Đăng nhập Google để đồng bộ thư viện giữa các thiết bị, hoặc khôi phục bản sao lưu để đọc tiếp chỗ còn dở.</string>
     <string name="onboarding_restore_description">Khôi phục bản sao lưu để đọc tiếp chỗ còn dở.</string>
-    <string name="onboarding_restore_dropsauce">Khôi phục bản sao lưu Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">Khôi phục Yêu thích Tachi</string>
     <string name="onboarding_visit_website">Mở trang web</string>
     <string name="onboarding_default_destination">Đang dùng bộ nhớ mặc định của ứng dụng</string>
     <string name="onboarding_full_black_oled">Đen tuyền cho OLED</string>
@@ -943,7 +931,6 @@
     <string name="show_pages_thumbs">Hiện ảnh thu nhỏ trang</string>
     <string name="show_pages_thumbs_summary">Bật tab \"Trang\" trong màn hình chi tiết</string>
     <string name="error_no_data_received">Không nhận được dữ liệu từ máy chủ</string>
-    <string name="unsupported_backup_message">Vui lòng chọn tệp sao lưu DropSauce hoặc Mihon hợp lệ</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d giờ</string>
     <!-- Short minutes format pattern -->
@@ -1265,7 +1252,6 @@
     <string name="details_ui_expressive">Căn giữa</string>
     <string name="details_ui_compact">Nhỏ gọn</string>
     <string name="details_backdrop">Đặt ảnh bìa lớn làm nền</string>
-    <string name="details_backdrop_summary">Hiện ảnh bìa lớn ở phía trên làm ảnh nền (giống Tachiyomi)</string>
     <string name="details_backdrop_blur">Độ mờ ảnh nền</string>
     <string name="details_backdrop_blur_none">Không</string>
     <string name="details_backdrop_blur_light">Nhẹ</string>

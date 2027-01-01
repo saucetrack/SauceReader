@@ -119,6 +119,8 @@ import org.koitharu.kotatsu.reader.data.TapGridSettings
 import org.koitharu.kotatsu.reader.domain.TapGridArea
 import org.koitharu.kotatsu.reader.domain.UpscaleEffect
 import org.koitharu.kotatsu.reader.ui.upscale.UpscalePreviewDialog
+import org.koitharu.kotatsu.core.parser.MangaRepository
+import org.koitharu.kotatsu.reader.ui.comments.SourceCommentsPanel
 import org.koitharu.kotatsu.reader.ui.config.ReaderConfigSheet
 import org.koitharu.kotatsu.reader.ui.epub.EpubReaderFragment
 import org.koitharu.kotatsu.reader.ui.tts.ReaderTts
@@ -159,6 +161,17 @@ class ReaderActivity :
 
     @Inject
     lateinit var screenOrientationHelper: ScreenOrientationHelper
+
+	@Inject
+	lateinit var mangaRepositoryFactory: MangaRepository.Factory
+
+	private var sourceComments: SourceCommentsPanel? = null
+
+	private val closeSourceComments = object : OnBackPressedCallback(false) {
+		override fun handleOnBackPressed() {
+			sourceComments?.close()
+		}
+	}
 
     private val idlingDetector = IdlingDetector(TimeUnit.SECONDS.toMillis(10), this)
 
@@ -222,6 +235,15 @@ class ReaderActivity :
         viewBinding.zoomControl.listener = this
         viewBinding.actionsView.listener = this
         onBackPressedDispatcher.addCallback(this, closeSpeedPanel)
+		onBackPressedDispatcher.addCallback(this, closeSourceComments)
+		// Source comments test feature: isolated in SourceCommentsPanel, removable as one piece.
+		sourceComments = runCatching {
+			SourceCommentsPanel(
+				root = viewBinding.root,
+				onBubbleClick = ::openSourceComments,
+				onOpenChanged = { closeSourceComments.isEnabled = it },
+			).apply { setToolsVisible(viewBinding.appbarTop.isVisible) }
+		}.onFailure { it.printStackTraceDebug() }.getOrNull()
         with(viewBinding.groupTimerFab) {
             root.onFold = { setSpeedPanelVisible(false) }
             scrollSpeed.iconTint?.let { viewBinding.scrollSpeedPanel.speedValue.setTextColor(it) }
@@ -443,12 +465,20 @@ class ReaderActivity :
         viewModel.onStart()
     }
 
+	override fun onResume() {
+		super.onResume()
+		// The toggle/size may have changed in Reading settings while this reader was behind it.
+		sourceComments?.refreshBubble()
+	}
+
     override fun onStop() {
         super.onStop()
         viewModel.onStop()
     }
 
     override fun onDestroy() {
+		sourceComments?.destroy()
+		sourceComments = null
         viewBinding.root.removeCallbacks(pillHint)
         guide?.close()
         guide = null
@@ -721,6 +751,7 @@ class ReaderActivity :
     }
 
     override fun onProcessTouch(rawX: Int, rawY: Int): Boolean {
+		if (sourceComments?.containsPoint(rawX, rawY) == true) return false
         if (touchingReaderPill || viewBinding.guidedReading.root.hasGlobalPoint(rawX, rawY)) return false
         // Guided Reading keeps its place on this page: the next arrow continues after the last stop.
         dismissBubble()
@@ -747,6 +778,9 @@ class ReaderActivity :
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+		if (sourceComments?.containsPoint(ev.rawX.toInt(), ev.rawY.toInt()) == true) {
+			return super.dispatchTouchEvent(ev)
+		}
         if (viewModel.isEyeReminderVisible.value) return super.dispatchTouchEvent(ev)
         if (dispatchPdfHandleDrag(ev)) return true
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
@@ -1045,6 +1079,7 @@ class ReaderActivity :
             }
             val isFullscreen = settings.isReaderFullscreenEnabled
             viewBinding.appbarTop.isVisible = isUiVisible
+			sourceComments?.setToolsVisible(isUiVisible)
             viewBinding.toolbarDocked?.isVisible = isUiVisible
             viewBinding.infoBar.isGone = isUiVisible || (!viewModel.isInfoBarEnabled.value)
             viewBinding.infoBar.isTimeVisible = isFullscreen
@@ -1077,6 +1112,10 @@ class ReaderActivity :
             rightMargin = systemBars.right
             leftMargin = systemBars.left
         }
+		sourceComments?.setTopInset(
+			systemBars.top + viewBinding.appbarTop.height.coerceAtLeast((resources.displayMetrics.density * 56).toInt()) +
+				(resources.displayMetrics.density * 8).toInt(),
+		)
         viewBinding.toolbarDocked?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             val dockedMargin = resources.getDimensionPixelSize(R.dimen.screen_padding)
             bottomMargin = tappableInsets.bottom + dockedMargin
@@ -1278,6 +1317,47 @@ class ReaderActivity :
         isCropActive = mode != null && settings.isPagesCropEnabled(mode),
     )
 
+	/** Opens the source site's chapter page (its comment section) in the comments panel. */
+	private fun openSourceComments() {
+		val panel = sourceComments ?: return
+		lifecycleScope.launch {
+			val url = resolveChapterUrl()
+			if (url == null) {
+				Snackbar.make(viewBinding.container, R.string.source_comments_unavailable, Snackbar.LENGTH_SHORT)
+					.setAnchorView(viewBinding.toolbarDocked)
+					.show()
+			} else {
+				panel.open(url, viewModel.uiState.value?.getChapterTitle(resources))
+			}
+		}
+	}
+
+	/**
+	 * Preloads source comments hidden in the background when a chapter opens/changes, so
+	 * the bubble opens straight onto comments. Slight delay keeps chapter pages first.
+	 */
+	private fun preloadSourceComments(state: org.koitharu.kotatsu.reader.ui.pager.ReaderUiState) {
+		val panel = sourceComments ?: return
+		val chapterId = state.chapter.id
+		lifecycleScope.launch {
+			delay(700L)
+			if (viewModel.uiState.value?.chapter?.id != chapterId) return@launch
+			val url = resolveChapterUrl() ?: return@launch
+			if (viewModel.uiState.value?.chapter?.id != chapterId) return@launch
+			panel.preload(url, state.getChapterTitle(resources))
+		}
+	}
+
+	private suspend fun resolveChapterUrl(): String? {
+		val manga = viewModel.getSourceMangaOrNull()?.takeUnless { it.isLocal } ?: return null
+		val chapter = viewModel.uiState.value?.chapter ?: return null
+		return runCatchingCancellable {
+			mangaRepositoryFactory.create(manga.source).getChapterUrl(manga, chapter)
+		}.onFailure { it.printStackTraceDebug() }.getOrNull()
+			?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+			?: chapter.url.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+	}
+
     private fun onToolbarLongClick(view: View): Boolean {
         val chapterId = viewModel.getCurrentState()?.chapterId ?: return false
         if (viewModel.getSourceMangaOrNull()?.isLocal != false) return false // no online copy to open
@@ -1320,6 +1400,9 @@ class ReaderActivity :
         val (previous: ReaderUiState?, uiState: ReaderUiState?) = pair
         if (previous?.currentPage != uiState?.currentPage || previous?.chapter?.id != uiState?.chapter?.id) {
             syncGuidedReading(resetMode = true)
+        }
+        if (uiState != null && previous?.chapter?.id != uiState.chapter.id) {
+            preloadSourceComments(uiState)
         }
         title = uiState?.mangaName ?: getString(R.string.loading_)
         viewBinding.infoBar.update(uiState)

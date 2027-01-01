@@ -118,6 +118,7 @@ private val trackerOrder = listOf(
 	ScrobblerService.SAUCETRACK,
 	ScrobblerService.MANGAUPDATES,
 	ScrobblerService.MAL,
+	ScrobblerService.COMICK,
 )
 
 @Composable

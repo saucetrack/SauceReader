@@ -208,18 +208,9 @@
     <string name="create_backup">डेटा बैकअप बनाएं</string>
     <string name="restore_backup">बैकअप रीस्टोर करें</string>
     <string name="create_backup_summary">अपनी लाइब्रेरी, इतिहास और सेटिंग्स को फ़ाइल में सहेजें</string>
-    <string name="restore_from_tachiyomi">Tachiyomi/Mihon से रीस्टोर करें</string>
-    <string name="restore_tachiyomi_summary">Tachiyomi या Mihon द्वारा बनाया गया बैकअप इम्पोर्ट करें</string>
     <string name="periodic_backups_summary">तय समय पर अपने-आप बैकअप बनाएं</string>
     <string name="other_apps">अन्य ऐप</string>
-    <string name="export_to_mihon">Mihon के लिए एक्सपोर्ट करें</string>
-    <string name="export_to_mihon_summary">अपने पसंदीदा और पढ़ने की प्रगति को Mihon बैकअप फ़ाइल के रूप में सहेजें</string>
     <string name="export_to_mihon_done">%1$d शीर्षक एक्सपोर्ट किए गए</string>
-    <string name="export_to_mihon_done_partial">%1$d शीर्षक एक्सपोर्ट किए गए, बिना Mihon एक्सटेंशन वाले %2$d छोड़े गए</string>
-    <string name="migrate_from_kotatsu">Kotatsu लाइब्रेरी माइग्रेट करें</string>
-    <string name="migrate_from_kotatsu_summary">रीस्टोर किए गए Kotatsu बैकअप को अपने इंस्टॉल किए गए एक्सटेंशन पर ले जाएं</string>
-    <string name="migrate_from_kotatsu_confirm">यह आपकी रीस्टोर की गई Kotatsu लाइब्रेरी को मिलते-जुलते इंस्टॉल किए गए एक्सटेंशन पर ले जाता है, जिसमें पसंदीदा, इतिहास, बुकमार्क और ट्रैकिंग भी शामिल हैं। इसमें बस कुछ पल लगते हैं — हर मंगा के अध्याय पहली बार खोलने पर लोड होते हैं। पहले सही एक्सटेंशन इंस्टॉल करें। जारी रखें?</string>
-    <string name="kotatsu_migration_running">Kotatsu लाइब्रेरी माइग्रेट हो रही है…</string>
     <string name="kotatsu_migration_progress">माइग्रेट हो रहा है… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">माइग्रेशन पूरा हुआ</string>
     <string name="kotatsu_migration_result">%2$d में से %1$d मंगा बदले गए</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">केवल मंगा</string>
     <string name="novels_only">केवल नॉवेल</string>
     <string name="store_kind_mixed">मंगा और नॉवेल</string>
-    <string name="stores_supported_kinds_note">यह ऐप Mihon मंगा एक्सटेंशन, Tsundoku नॉवेल एक्सटेंशन और LNReader नॉवेल प्लगइन को सपोर्ट करता है। स्टोर इंडेक्स URL जोड़ें और प्रकार अपने-आप पहचान लिया जाएगा।</string>
     <string name="no_novel_extension_installed">कोई नॉवेल एक्सटेंशन नहीं मिला</string>
     <string name="random">रैंडम</string>
     <string name="categories_delete_confirm">क्या आप वाकई चुनी गई पसंदीदा श्रेणियों को डिलीट करना चाहते हैं?\nइनमें मौजूद सभी मंगा हट जाएंगे और इसे पहले जैसा नहीं किया जा सकता।</string>
@@ -805,8 +795,6 @@
     <string name="onboarding_sync_title">सिंक और रीस्टोर</string>
     <string name="onboarding_sync_description">सभी डिवाइस पर लाइब्रेरी सिंक करने के लिए Google से साइन इन करें, या जहां छोड़ा था वहीं से जारी रखने के लिए बैकअप रीस्टोर करें।</string>
     <string name="onboarding_restore_description">जहां छोड़ा था वहीं से जारी रखने के लिए बैकअप रीस्टोर करें।</string>
-    <string name="onboarding_restore_dropsauce">Kotatsu बैकअप रीस्टोर करें</string>
-    <string name="onboarding_restore_tachiyomi">Tachi पसंदीदा रीस्टोर करें</string>
     <string name="onboarding_visit_website">वेबसाइट देखें</string>
     <string name="onboarding_default_destination">डिफ़ॉल्ट ऐप स्टोरेज का उपयोग हो रहा है</string>
     <string name="onboarding_full_black_oled">OLED के लिए पूरा काला</string>
@@ -946,7 +934,6 @@
     <string name="show_pages_thumbs">पेज थंबनेल दिखाएं</string>
     <string name="show_pages_thumbs_summary">विवरण स्क्रीन पर \"पेज\" टैब चालू करें</string>
     <string name="error_no_data_received">सर्वर से कोई डेटा नहीं मिला</string>
-    <string name="unsupported_backup_message">कृपया एक मान्य DropSauce या Mihon बैकअप फ़ाइल चुनें</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d घं</string>
     <!-- Short minutes format pattern -->
@@ -1273,7 +1260,6 @@
     <string name="details_ui_expressive">सेंट्रलाइज़्ड</string>
     <string name="details_ui_compact">कॉम्पैक्ट</string>
     <string name="details_backdrop">बड़े कवर को बैकड्रॉप बनाएं</string>
-    <string name="details_backdrop_summary">ऊपर बैकड्रॉप इमेज के रूप में एक बड़ा कवर दिखाएं (Tachiyomi जैसा)</string>
     <string name="details_backdrop_blur">बैकड्रॉप धुंधलापन</string>
     <string name="details_backdrop_blur_none">कोई नहीं</string>
     <string name="details_backdrop_blur_light">हल्का</string>

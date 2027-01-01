@@ -208,18 +208,9 @@
     <string name="create_backup">데이터 백업 만들기</string>
     <string name="restore_backup">백업 복원</string>
     <string name="create_backup_summary">서재, 기록, 설정을 파일로 저장해요</string>
-    <string name="restore_from_tachiyomi">Tachiyomi/Mihon에서 복원</string>
-    <string name="restore_tachiyomi_summary">Tachiyomi 또는 Mihon에서 만든 백업을 가져와요</string>
     <string name="periodic_backups_summary">정해진 주기마다 자동으로 백업해요</string>
     <string name="other_apps">다른 앱</string>
-    <string name="export_to_mihon">Mihon용으로 내보내기</string>
-    <string name="export_to_mihon_summary">즐겨찾기와 읽기 진행 상황을 Mihon 백업 파일로 저장해요</string>
     <string name="export_to_mihon_done">작품 %1$d편을 내보냈어요</string>
-    <string name="export_to_mihon_done_partial">작품 %1$d편 내보냄, Mihon 확장 기능이 없는 %2$d편 건너뜀</string>
-    <string name="migrate_from_kotatsu">Kotatsu 서재 이전</string>
-    <string name="migrate_from_kotatsu_summary">복원한 Kotatsu 백업을 설치된 확장 기능으로 이전해요</string>
-    <string name="migrate_from_kotatsu_confirm">복원된 Kotatsu 서재를 일치하는 설치된 확장 기능으로 옮기고 즐겨찾기, 기록, 북마크, 추적 정보를 함께 가져와요. 작업은 금방 끝나며, 각 작품의 화 목록은 처음 열 때 불러와요. 먼저 일치하는 확장 기능을 설치해 주세요. 계속할까요?</string>
-    <string name="kotatsu_migration_running">Kotatsu 서재 이전 중…</string>
     <string name="kotatsu_migration_progress">이전 중… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">이전이 끝났어요</string>
     <string name="kotatsu_migration_result">%2$d편 중 %1$d편 변환됨</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">만화만</string>
     <string name="novels_only">소설만</string>
     <string name="store_kind_mixed">만화 및 소설</string>
-    <string name="stores_supported_kinds_note">이 앱은 Mihon 만화 확장 기능, Tsundoku 소설 확장 기능, LNReader 소설 플러그인을 지원해요. 스토어 인덱스 URL을 추가하면 종류가 자동으로 감지돼요.</string>
     <string name="no_novel_extension_installed">소설 확장 기능을 찾을 수 없어요</string>
     <string name="random">무작위</string>
     <string name="categories_delete_confirm">선택한 즐겨찾기 카테고리를 삭제할까요?\n포함된 작품 목록도 함께 사라지며 되돌릴 수 없어요.</string>
@@ -804,8 +794,6 @@
     <string name="onboarding_sync_title">동기화 및 복원</string>
     <string name="onboarding_sync_description">Google로 로그인해 여러 기기에서 서재를 동기화하거나, 백업을 복원해 읽던 곳부터 이어 보세요.</string>
     <string name="onboarding_restore_description">백업을 복원해 읽던 곳부터 이어 보세요.</string>
-    <string name="onboarding_restore_dropsauce">Kotatsu 백업 복원</string>
-    <string name="onboarding_restore_tachiyomi">Tachiyomi 즐겨찾기 복원</string>
     <string name="onboarding_visit_website">웹사이트 방문</string>
     <string name="onboarding_default_destination">기본 앱 저장소 사용 중</string>
     <string name="onboarding_full_black_oled">OLED용 완전 블랙</string>
@@ -943,7 +931,6 @@
     <string name="show_pages_thumbs">페이지 썸네일 표시</string>
     <string name="show_pages_thumbs_summary">상세 화면에 “페이지” 탭을 표시해요</string>
     <string name="error_no_data_received">서버로부터 데이터를 받지 못했어요</string>
-    <string name="unsupported_backup_message">올바른 DropSauce 또는 Mihon 백업 파일을 선택해 주세요</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d시간</string>
     <!-- Short minutes format pattern -->
@@ -1265,7 +1252,6 @@
     <string name="details_ui_expressive">중앙 정렬</string>
     <string name="details_ui_compact">간략히</string>
     <string name="details_backdrop">큰 표지를 배경으로 설정</string>
-    <string name="details_backdrop_summary">상단에 큰 표지 이미지를 배경으로 표시해요 (Tachiyomi 스타일)</string>
     <string name="details_backdrop_blur">배경 블러</string>
     <string name="details_backdrop_blur_none">없음</string>
     <string name="details_backdrop_blur_light">약하게</string>

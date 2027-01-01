@@ -309,7 +309,7 @@ const val DEFAULT_EXTENSION_STORE_URL = "https://github.com/keiyoushi/extensions
 fun defaultExtensionStore(): ExtensionStoreRecord = ExtensionStoreRecord(
 	id = stableExtensionStoreId(DEFAULT_EXTENSION_STORE_URL),
 	indexUrl = DEFAULT_EXTENSION_STORE_URL,
-	name = "Keiyoushi",
+	name = "Extension Store",
 	website = "https://keiyoushi.github.io/extensions/",
 )
 

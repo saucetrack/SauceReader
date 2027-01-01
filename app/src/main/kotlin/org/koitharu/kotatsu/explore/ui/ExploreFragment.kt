@@ -43,6 +43,8 @@ import org.koitharu.kotatsu.main.ui.BottomBlurFactorProvider
 import org.koitharu.kotatsu.main.ui.blurFactorForContentBottom
 import org.koitharu.kotatsu.main.ui.owners.AppBarOwner
 import org.koitharu.kotatsu.parsers.model.Manga
+import org.koitharu.kotatsu.scrobbling.saucetrack.data.SauceRecommendation
+import org.koitharu.kotatsu.search.domain.SearchKind
 import org.koitharu.kotatsu.settings.compose.ChoiceDialogCard
 
 @AndroidEntryPoint
@@ -71,6 +73,7 @@ class ExploreFragment :
 		super.onViewBindingCreated(binding, savedInstanceState)
 		setPageContent {
 			val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+			val recommendations by viewModel.recommendations.collectAsStateWithLifecycle()
 			val sources by viewModel.sources.collectAsStateWithLifecycle()
 			val layout by viewModel.layout.collectAsStateWithLifecycle()
 			val gridColumns by viewModel.gridColumns.collectAsStateWithLifecycle()
@@ -82,6 +85,7 @@ class ExploreFragment :
 				host = binding.host,
 				scrollState = rememberScrollState().also { scrollState = it },
 				suggestions = suggestions,
+				recommendations = recommendations,
 				sources = sources,
 				layout = layout,
 				gridColumns = gridColumns,
@@ -152,6 +156,11 @@ class ExploreFragment :
 
 	override fun onSuggestionsMoreClick() {
 		router.openSuggestions()
+	}
+
+	override fun onRecommendationClick(item: SauceRecommendation) {
+		// No source copy exists yet: title search lets the reader pick their source.
+		router.openSearch(item.title, SearchKind.TITLE)
 	}
 
 	override fun onMangaClick(manga: Manga) {

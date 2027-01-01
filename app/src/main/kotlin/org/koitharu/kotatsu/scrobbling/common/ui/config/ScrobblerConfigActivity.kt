@@ -146,9 +146,11 @@ class ScrobblerConfigActivity : BaseActivity<ActivityScrobblerConfigBinding>(),
 		const val HOST_MANGAUPDATES_AUTH = "mangaupdates-auth"
 
 		/** The service an auth redirect belongs to. */
-		fun serviceOf(uri: Uri): ScrobblerService? = when (uri.host) {
-			HOST_MAL_AUTH -> ScrobblerService.MAL
-			HOST_MANGAUPDATES_AUTH -> ScrobblerService.MANGAUPDATES
+		fun serviceOf(uri: Uri): ScrobblerService? = when {
+			// Comick only accepts host-less reverse-domain redirects: app.saucetrack.reader:/comick-auth
+			uri.scheme == "app.saucetrack.reader" && uri.path == "/comick-auth" -> ScrobblerService.COMICK
+			uri.host == HOST_MAL_AUTH -> ScrobblerService.MAL
+			uri.host == HOST_MANGAUPDATES_AUTH -> ScrobblerService.MANGAUPDATES
 			else -> null
 		}
 	}

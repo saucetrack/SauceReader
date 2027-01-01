@@ -11,6 +11,7 @@ import org.koitharu.kotatsu.history.data.toMangaHistory
 import org.koitharu.kotatsu.parsers.model.Manga
 import org.koitharu.kotatsu.parsers.model.MangaChapter
 import org.koitharu.kotatsu.parsers.util.runCatchingCancellable
+import org.koitharu.kotatsu.scrobbling.common.data.ScrobblingEntity
 import org.koitharu.kotatsu.scrobbling.common.domain.Scrobbler
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblingStatus
 import org.koitharu.kotatsu.tracker.data.TrackEntity
@@ -26,6 +27,11 @@ constructor(
 	private val scrobblers: Set<@JvmSuppressWildcards Scrobbler>,
 ) {
 	/**
+	 * Moves [oldManga] onto [newManga] as a union, not an overwrite, so it serves both replacing a
+	 * title with another source's copy and merging two library duplicates into the keeper: favourite
+	 * categories combine, the furthest reading progress wins (with its reading-time sessions),
+	 * bookmarks combine, and tracker links are inherited only where the keeper has none of its own.
+	 *
 	 * @param migrateProgress when false the new manga simply takes the old one's place in the library:
 	 * favourites and per-manga preferences still move, but reading history, bookmarks, the update
 	 * tracker and scrobbler links are dropped along with the entry being replaced.
@@ -50,24 +56,28 @@ constructor(
 		}
 		mangaDataRepository.storeManga(newDetails, replaceExisting = true)
 		database.withTransaction {
-			// replace favorites
+			// Favourite categories union: the keeper gains the old entry's categories, but a category
+			// it already sits in keeps its own row (added date, sort position) untouched.
 			val favoritesDao = database.getFavouritesDao()
 			val oldFavourites = favoritesDao.findAllRaw(oldDetails.id)
 			if (oldFavourites.isNotEmpty()) {
+				val keeperCategoryIds = favoritesDao.findAllRaw(newDetails.id)
+					.mapTo(HashSet()) { it.categoryId }
 				favoritesDao.delete(oldDetails.id)
 				for (f in oldFavourites) {
-					val e =
-						f.copy(
-							mangaId = newDetails.id,
-						)
-					favoritesDao.upsert(e)
+					if (f.categoryId !in keeperCategoryIds) {
+						favoritesDao.upsert(f.copy(mangaId = newDetails.id))
+					}
 				}
 			}
-			// per-manga preferences: reading mode, colour filter, title/cover overrides
+			// Per-manga preferences (reading mode, colour filter, title/cover overrides) are inherited
+			// only when the keeper has none of its own — merging must not restyle the keeper.
 			val preferencesDao = database.getPreferencesDao()
 			preferencesDao.find(oldDetails.id)?.let { prefs ->
 				preferencesDao.delete(oldDetails.id)
-				preferencesDao.upsert(prefs.copy(mangaId = newDetails.id))
+				if (preferencesDao.find(newDetails.id) == null) {
+					preferencesDao.upsert(prefs.copy(mangaId = newDetails.id))
+				}
 			}
 			if (!migrateProgress) {
 				// Plain replacement: whatever the old entry had read, bookmarked or tracked goes with it.
@@ -77,6 +87,8 @@ constructor(
 				for (scrobbler in scrobblers) {
 					if (scrobbler.isEnabled) {
 						scrobbler.unregisterScrobbling(oldDetails.id)
+					} else {
+						database.getScrobblingDao().delete(scrobbler.scrobblerService.id, oldDetails.id)
 					}
 				}
 				return@withTransaction
@@ -97,22 +109,37 @@ constructor(
 					bookmarksDao.upsert(migrated)
 				}
 			}
-			// replace history
+			// History: the furthest progress wins. A keeper already read further keeps its own
+			// position; the old entry's reading-time sessions move over either way, so total time
+			// and streaks survive the merge instead of vanishing with the merged-away copy.
 			val historyDao = database.getHistoryDao()
 			val oldHistory = historyDao.find(oldDetails.id)
-			val newHistory =
-				if (oldHistory != null) {
-					val newHistory = makeNewHistory(oldDetails, newDetails, oldHistory)
-					historyDao.delete(oldDetails.id)
-					historyDao.upsert(newHistory)
-					newHistory
-				} else {
-					null
-				}
-			// track
+			val keeperHistory = historyDao.find(newDetails.id)
+			val newHistory = when {
+				oldHistory == null -> keeperHistory
+				keeperHistory != null && keeperHistory.percent >= oldHistory.percent -> keeperHistory
+				else -> makeNewHistory(oldDetails, newDetails, oldHistory).copy(
+					createdAt = minOf(oldHistory.createdAt, keeperHistory?.createdAt ?: oldHistory.createdAt),
+					updatedAt = maxOf(oldHistory.updatedAt, keeperHistory?.updatedAt ?: oldHistory.updatedAt),
+				).also { historyDao.upsert(it) }
+			}
+			if (newHistory != null) {
+				// Sessions move even when the old history row itself was cleared — they are still
+				// reading time spent on this series.
+				val statsDao = database.getStatsDao()
+				statsDao.reassign(oldDetails.id, newDetails.id)
+				// Whatever could not move collided with a keeper session at the same start time.
+				statsDao.deleteAll(oldDetails.id)
+			}
+			if (oldHistory != null) {
+				historyDao.delete(oldDetails.id)
+			}
+			// Update tracker: inherited only when the keeper is not tracked yet.
 			val tracksDao = database.getTracksDao()
 			val oldTrack = tracksDao.find(oldDetails.id)
-			if (oldTrack != null) {
+			if (oldTrack != null && tracksDao.find(newDetails.id) != null) {
+				tracksDao.delete(oldDetails.id)
+			} else if (oldTrack != null) {
 				val lastChapter = newDetails.chapters?.lastOrNull()
 				val newTrack =
 					TrackEntity(
@@ -127,12 +154,42 @@ constructor(
 				tracksDao.delete(oldDetails.id)
 				tracksDao.upsert(newTrack)
 			}
-			// scrobbling
+			// Scrobbling: the keeper inherits the old entry's tracker links, but a link the keeper
+			// already has on a service wins — merging never re-points it at another remote entry or
+			// overwrites its rating/status. The merged (furthest) progress is still pushed to it.
+			val scrobblingDao = database.getScrobblingDao()
 			for (scrobbler in scrobblers) {
+				val serviceId = scrobbler.scrobblerService.id
+				val oldLink = scrobblingDao.find(serviceId, oldDetails.id) ?: continue
+				val keeperLink = scrobblingDao.find(serviceId, newDetails.id)
 				if (!scrobbler.isEnabled) {
+					// Signed out: no network to re-link through, so just re-key the local row. The
+					// link is intact again the moment the user signs back in, instead of orphaned
+					// on a title that is no longer in the library.
+					scrobblingDao.delete(serviceId, oldDetails.id)
+					if (keeperLink == null) {
+						scrobblingDao.upsert(oldLink.withMangaId(newDetails.id))
+					}
 					continue
 				}
-				val prevInfo = scrobbler.getScrobblingInfoOrNull(oldDetails.id) ?: continue
+				if (keeperLink != null) {
+					scrobbler.unregisterScrobbling(oldDetails.id)
+					if (newHistory != null) {
+						scrobbler.scrobble(
+							manga = newDetails,
+							chapterId = newHistory.chapterId,
+						)
+					}
+					continue
+				}
+				val prevInfo = scrobbler.getScrobblingInfoOrNull(oldDetails.id)
+				if (prevInfo == null) {
+					// The tracker could not be reached to describe the link; keep it locally rather
+					// than dropping it (same re-key as the signed-out case).
+					scrobblingDao.delete(serviceId, oldDetails.id)
+					scrobblingDao.upsert(oldLink.withMangaId(newDetails.id))
+					continue
+				}
 				val status = prevInfo.status ?: when {
 					newHistory == null -> ScrobblingStatus.PLANNED
 					newHistory.percent == 1f -> ScrobblingStatus.COMPLETED
@@ -157,6 +214,17 @@ constructor(
 		}
 		progressUpdateUseCase(newManga)
 	}
+
+	private fun ScrobblingEntity.withMangaId(mangaId: Long) = ScrobblingEntity(
+		scrobbler = scrobbler,
+		id = id,
+		mangaId = mangaId,
+		targetId = targetId,
+		status = status,
+		chapter = chapter,
+		comment = comment,
+		rating = rating,
+	)
 
 	private fun makeNewHistory(
 		oldManga: Manga,

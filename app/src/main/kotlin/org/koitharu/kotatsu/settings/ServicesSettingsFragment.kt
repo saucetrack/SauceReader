@@ -49,6 +49,9 @@ import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.TrackerTitleLanguage
 import org.koitharu.kotatsu.scrobbling.common.ui.ScrobblerAuthHelper
 import org.koitharu.kotatsu.scrobbling.discord.data.DiscordAppClient
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import org.koitharu.kotatsu.scrobbling.sync.TrackerSyncImportWorker
 import org.koitharu.kotatsu.reader.ui.eyeReminderDuration
 import org.koitharu.kotatsu.settings.compose.ActionSettingsItem
 import org.koitharu.kotatsu.settings.compose.ChoiceDialog
@@ -80,6 +83,13 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 	@Inject
 	lateinit var autoTrackEnqueuer: AutoTrackEnqueuer
 
+	@Inject
+	lateinit var workManager: WorkManager
+
+	/** Progress line for the sync/import rows; null shows their normal summaries. */
+	private val trackerSyncStatus = MutableStateFlow<String?>(null)
+	private val trackerSyncBusy = MutableStateFlow(false)
+
 	/** What an install or update of the Discord app would fix. */
 	private val discordStoreProblem = MutableStateFlow<Int?>(null)
 
@@ -97,11 +107,17 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 				val summaries by scrobblerSummary.asStateFlow().collectAsState()
 				val connected by connectedServices.asStateFlow().collectAsState()
 				val autoTrackState by autoTrackStore.state.collectAsState()
+				val syncStatus by trackerSyncStatus.asStateFlow().collectAsState()
+				val syncBusy by trackerSyncBusy.asStateFlow().collectAsState()
 				ServicesScreen(
 					scrobblerSummaries = summaries,
 					connectedServices = connected,
 					needsPickCount = autoTrackState.needsPick.distinctBy { it.mangaId }.size,
 					onQueueExisting = ::queueExistingFavourites,
+					syncStatus = syncStatus,
+					syncBusy = syncBusy,
+					onSyncTrackers = ::syncTrackersNow,
+					onImportSauceTracker = ::confirmImportSauceTracker,
 					onOpenNeedsPick = {
 						(activity as? SettingsActivity)?.openFragment(
 							AutoTrackNeedsPickFragment::class.java,
@@ -139,8 +155,12 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		}
 	}
 
+	private var observingSyncWork = false
+	private var lastSyncWorkId: String? = null
+
 	override fun onResume() {
 		super.onResume()
+		observeSyncWork()
 		lifecycleScope.launch { autoTrackEnqueuer.resume() }
 		refreshScrobblers()
 		discordStoreProblem.value = when {
@@ -205,6 +225,86 @@ class ServicesSettingsFragment : BaseComposeSettingsFragment(R.string.services) 
 		}
 	}
 
+	private fun syncTrackersNow() {
+		if (trackerSyncBusy.value) return
+		// Background work: leaving Settings or the app no longer stops the run.
+		TrackerSyncImportWorker.start(workManager, TrackerSyncImportWorker.MODE_SYNC)
+	}
+
+	/** Reflects the background sync/import run in the rows while Settings is open. */
+	private fun observeSyncWork() {
+		if (observingSyncWork) return
+		observingSyncWork = true
+		lifecycleScope.launch {
+			TrackerSyncImportWorker.observe(workManager).collect { infos ->
+				val info = infos.lastOrNull()
+				if (info == null) {
+					trackerSyncBusy.value = false
+					trackerSyncStatus.value = null
+					return@collect
+				}
+				when (info.state) {
+					WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
+						trackerSyncBusy.value = true
+						trackerSyncStatus.value = getString(R.string.sync_trackers_waiting)
+					}
+
+					WorkInfo.State.RUNNING -> {
+						trackerSyncBusy.value = true
+						val done = info.progress.getInt(TrackerSyncImportWorker.KEY_DONE, 0)
+						val total = info.progress.getInt(TrackerSyncImportWorker.KEY_TOTAL, 0)
+						val isImport = info.progress.getString(TrackerSyncImportWorker.KEY_MODE) ==
+							TrackerSyncImportWorker.MODE_IMPORT
+						trackerSyncStatus.value = if (total > 0) {
+							getString(
+								if (isImport) R.string.import_saucetracker_running
+								else R.string.sync_trackers_running,
+								done, total,
+							)
+						} else {
+							getString(R.string.sync_trackers_waiting)
+						}
+					}
+
+					else -> {
+						val wasBusy = trackerSyncBusy.value
+						trackerSyncBusy.value = false
+						trackerSyncStatus.value = null
+						// Completion summary once, if the run finished while watching.
+						if (wasBusy && lastSyncWorkId != info.id.toString() && isAdded) {
+							lastSyncWorkId = info.id.toString()
+							info.outputData.getString(TrackerSyncImportWorker.KEY_SUMMARY)
+								?.let { showSnackbarSafely(it) }
+						}
+					}
+				}
+			}
+		}
+	}
+
+	private fun confirmImportSauceTracker() {
+		if (trackerSyncBusy.value) return
+		if (!scrobblerAuthHelper.isAuthorized(ScrobblerService.SAUCETRACK)) {
+			showSnackbarSafely(getString(R.string.import_saucetracker_sign_in))
+			return
+		}
+		val context = context ?: return
+		showConfirmDialog(
+			context = context,
+			icon = R.drawable.ic_sync_alt,
+			title = context.getString(R.string.import_saucetracker),
+			message = context.getString(R.string.import_saucetracker_confirm),
+			confirmLabel = context.getString(R.string.import_saucetracker),
+		) {
+			importSauceTracker()
+		}
+	}
+
+	private fun importSauceTracker() {
+		if (trackerSyncBusy.value) return
+		TrackerSyncImportWorker.start(workManager, TrackerSyncImportWorker.MODE_IMPORT)
+	}
+
 	private fun handleScrobblerClick(service: ScrobblerService) {
 		if (!scrobblerAuthHelper.isAuthorized(service)) {
 			confirmScrobblerAuth(service)
@@ -236,6 +336,10 @@ private fun ServicesScreen(
 	connectedServices: Set<ScrobblerService>,
 	needsPickCount: Int,
 	onQueueExisting: (ScrobblerService?) -> Unit,
+	syncStatus: String?,
+	syncBusy: Boolean,
+	onSyncTrackers: () -> Unit,
+	onImportSauceTracker: () -> Unit,
 	onOpenNeedsPick: () -> Unit,
 	onOpenBulkTrack: () -> Unit,
 	onOpenSuggestions: () -> Unit,
@@ -379,6 +483,34 @@ private fun ServicesScreen(
 				Spacer(Modifier.height(8.dp).fillMaxWidth())
 				SettingsGroup {
 					item { pos ->
+						ActionSettingsItem(
+							title = stringResource(R.string.sync_trackers_now),
+							subtitle = syncStatus
+								?: stringResource(R.string.sync_trackers_now_summary),
+							icon = R.drawable.ic_sync_alt,
+							shape = pos.shape,
+							enabled = !syncBusy,
+							onClick = onSyncTrackers,
+						)
+					}
+					item { pos ->
+						ActionSettingsItem(
+							title = stringResource(R.string.import_saucetracker),
+							subtitle = if (ScrobblerService.SAUCETRACK in connectedServices) {
+								stringResource(R.string.import_saucetracker_summary)
+							} else {
+								stringResource(R.string.import_saucetracker_sign_in)
+							},
+							icon = R.drawable.ic_bulk_track,
+							shape = pos.shape,
+							enabled = !syncBusy,
+							onClick = onImportSauceTracker,
+						)
+					}
+				}
+				Spacer(Modifier.height(8.dp).fillMaxWidth())
+				SettingsGroup {
+					item { pos ->
 						NavigationSettingsItem(
 							title = stringResource(R.string.bulk_track),
 							subtitle = stringResource(R.string.bulk_track_summary),
@@ -407,6 +539,7 @@ private fun ServicesScreen(
 					ScrobblerService.SAUCETRACK,
 					ScrobblerService.MANGAUPDATES,
 					ScrobblerService.MAL,
+					ScrobblerService.COMICK,
 				)
 				SettingsGroup(title = stringResource(R.string.auto_track_on_favourite)) {
 					services.forEach { svc ->

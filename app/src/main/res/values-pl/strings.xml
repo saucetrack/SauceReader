@@ -208,18 +208,9 @@
     <string name="create_backup">Utwórz kopię zapasową</string>
     <string name="restore_backup">Przywróć kopię zapasową</string>
     <string name="create_backup_summary">Zapisz bibliotekę, historię i ustawienia do pliku</string>
-    <string name="restore_from_tachiyomi">Przywróć z Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">Zaimportuj kopię zapasową utworzoną w Tachiyomi lub Mihon</string>
     <string name="periodic_backups_summary">Automatycznie twórz kopie zapasowe według harmonogramu</string>
     <string name="other_apps">Inne aplikacje</string>
-    <string name="export_to_mihon">Eksportuj do Mihon</string>
-    <string name="export_to_mihon_summary">Zapisz ulubione i postęp czytania jako plik kopii zapasowej Mihon</string>
     <string name="export_to_mihon_done">Wyeksportowano %1$d tytułów</string>
-    <string name="export_to_mihon_done_partial">Wyeksportowano %1$d tytułów, pominięto %2$d bez rozszerzenia Mihon</string>
-    <string name="migrate_from_kotatsu">Migruj bibliotekę Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Przenieś przywróconą kopię zapasową Kotatsu na zainstalowane rozszerzenia</string>
-    <string name="migrate_from_kotatsu_confirm">Spowoduje to przeniesienie przywróconej biblioteki Kotatsu na pasujące zainstalowane rozszerzenia wraz z ulubionymi, historią, zakładkami i śledzeniem. Zajmie to tylko chwilę — rozdziały zostaną pobrane przy pierwszym otwarciu tytułu. Najpierw zainstaluj odpowiednie rozszerzenia. Kontynuować?</string>
-    <string name="kotatsu_migration_running">Migracja biblioteki Kotatsu…</string>
     <string name="kotatsu_migration_progress">Migrowanie… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Migracja zakończona</string>
     <string name="kotatsu_migration_result">Przekonwertowano %1$d z %2$d mang</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">Tylko manga</string>
     <string name="novels_only">Tylko powieści</string>
     <string name="store_kind_mixed">Manga i powieści</string>
-    <string name="stores_supported_kinds_note">Aplikacja obsługuje rozszerzenia mang Mihon, rozszerzenia powieści Tsundoku oraz wtyczki powieści LNReader. Wklej URL indeksu repozytorium, a typ zostanie wykryty automatycznie.</string>
     <string name="no_novel_extension_installed">Brak rozszerzeń powieści</string>
     <string name="random">Losowe</string>
     <string name="categories_delete_confirm">Czy na pewno chcesz usunąć wybrane kategorie ulubionych?\nWszystkie zawarte w nich tytuły zostaną utracone, a tej operacji nie można cofnąć.</string>
@@ -807,8 +797,6 @@
     <string name="onboarding_sync_title">Synchronizacja i kopia</string>
     <string name="onboarding_sync_description">Zaloguj się przez Google, aby synchronizować bibliotekę między urządzeniami, lub przywróć kopię zapasową, by wrócić do lektury.</string>
     <string name="onboarding_restore_description">Przywróć kopię zapasową, aby wrócić do miejsca, w którym przerwano.</string>
-    <string name="onboarding_restore_dropsauce">Przywróć kopię Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">Przywróć ulubione z Tachi</string>
     <string name="onboarding_visit_website">Odwiedź stronę</string>
     <string name="onboarding_default_destination">Używany domyślny folder aplikacji</string>
     <string name="onboarding_full_black_oled">Głęboka czerń OLED</string>
@@ -952,7 +940,6 @@
     <string name="show_pages_thumbs">Miniatury stron</string>
     <string name="show_pages_thumbs_summary">Pokaż kartę „Strony” na ekranie szczegółów</string>
     <string name="error_no_data_received">Nie otrzymano żadnych danych z serwera</string>
-    <string name="unsupported_backup_message">Wybierz prawidłowy plik kopii zapasowej DropSauce lub Mihon</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
     <!-- Short minutes format pattern -->
@@ -1289,7 +1276,6 @@
     <string name="details_ui_expressive">Wyśrodkowany</string>
     <string name="details_ui_compact">Kompaktowy</string>
     <string name="details_backdrop">Duża okładka w tle</string>
-    <string name="details_backdrop_summary">Wyświetlaj dużą okładkę u góry jako tło (jak w Tachiyomi)</string>
     <string name="details_backdrop_blur">Rozmycie tła</string>
     <string name="details_backdrop_blur_none">Brak</string>
     <string name="details_backdrop_blur_light">Lekkie</string>

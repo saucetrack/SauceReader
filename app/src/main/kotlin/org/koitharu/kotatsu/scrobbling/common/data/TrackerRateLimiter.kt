@@ -351,6 +351,12 @@ internal class TrackerRateLimiter(
 				periodMs = MINUTE_MS,
 				minIntervalMs = 3_000L,
 			)
+			// Comick documents 200 requests/minute per application; stay well under it
+			ScrobblerService.COMICK -> RateBucketConfig(
+				permits = 60,
+				periodMs = MINUTE_MS,
+				minIntervalMs = 1_000L,
+			)
 		}
 
 		private fun isOAuthUrl(url: HttpUrl): Boolean =

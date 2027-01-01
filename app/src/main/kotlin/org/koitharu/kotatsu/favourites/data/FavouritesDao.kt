@@ -81,6 +81,11 @@ abstract class FavouritesDao : MangaQueryBuilder.ConditionCallback {
 	@Query("SELECT * FROM favourites WHERE deleted_at = 0 AND manga_id IN (:ids)")
 	abstract suspend fun findByIds(ids: Collection<Long>): List<FavouriteMangaWithCategories>
 
+	/** Every live favourite row (one per category) with its category — the library-wide duplicate scan. */
+	@Transaction
+	@Query("SELECT * FROM favourites WHERE deleted_at = 0")
+	abstract suspend fun findAllWithCategories(): List<FavouriteMangaWithCategories>
+
 	@Transaction
 	@Query("SELECT DISTINCT manga.* FROM favourites LEFT JOIN manga ON manga.manga_id = favourites.manga_id WHERE favourites.deleted_at = 0 AND (manga.author LIKE :query) LIMIT :limit")
 	abstract suspend fun searchByAuthor(query: String, limit: Int): List<MangaWithTags>

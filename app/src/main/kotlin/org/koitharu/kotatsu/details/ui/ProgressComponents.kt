@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
@@ -25,9 +26,16 @@ import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.details.ui.model.HistoryInfo
 import org.koitharu.kotatsu.list.domain.ReadingProgress
 import org.koitharu.kotatsu.settings.compose.asDisplayTitle
+import java.util.Date
 
 @Composable
-internal fun ProgressCard(historyInfo: HistoryInfo, isLoading: Boolean, accent: Color, modifier: Modifier = Modifier) {
+internal fun ProgressCard(
+	historyInfo: HistoryInfo,
+	isLoading: Boolean,
+	accent: Color,
+	modifier: Modifier = Modifier,
+	estimatedNextReleaseMillis: Long? = null,
+) {
 	val ctx = LocalContext.current
 	val res = ctx.resources
 	val chaptersText = when {
@@ -70,6 +78,19 @@ internal fun ProgressCard(historyInfo: HistoryInfo, isLoading: Boolean, accent: 
 					color = accent,
 				)
 			}
+		}
+		if (estimatedNextReleaseMillis != null) {
+			Spacer(Modifier.height(6.dp))
+			Text(
+				text = stringResource(
+					R.string.estimated_next_chapter,
+					android.text.format.DateFormat.getMediumDateFormat(ctx)
+						.format(Date(estimatedNextReleaseMillis)),
+				),
+				style = MaterialTheme.typography.bodySmall,
+				color = MaterialTheme.colorScheme.onSurfaceVariant,
+				modifier = Modifier.padding(start = 34.dp),
+			)
 		}
 		if (showProgress) {
 			Spacer(Modifier.height(14.dp))

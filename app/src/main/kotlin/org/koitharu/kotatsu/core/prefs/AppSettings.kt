@@ -71,6 +71,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 
 	private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+	private val unhealthySourcesLock = Any()
 	private val json = Json { ignoreUnknownKeys = true }
 	private val onboardingInstallIdFile = File(context.noBackupFilesDir, "onboarding_install_id")
 	private val connectivityManager = context.connectivityManager
@@ -889,6 +890,53 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 	var isSearchLocalOnly: Boolean
 		get() = prefs.getBoolean(KEY_SEARCH_LOCAL_ONLY, false)
 		set(value) = prefs.edit { putBoolean(KEY_SEARCH_LOCAL_ONLY, value) }
+
+	/**
+	 * Sources that recently failed in global search (search error/timeout or a details
+	 * fetch that produced no chapters), persisted as `name<TAB>failedAtMillis` so smart
+	 * search keeps them from ranking first across restarts. Entries decay after
+	 * [UNHEALTHY_SOURCE_TTL_MS]; a later success clears the source immediately.
+	 */
+	fun unhealthySearchSourceNames(nowMillis: Long = System.currentTimeMillis()): Set<String> =
+		synchronized(unhealthySourcesLock) {
+			val stored = readUnhealthySearchSources()
+			val fresh = stored.filterValues { nowMillis - it <= UNHEALTHY_SOURCE_TTL_MS }
+			if (fresh.size != stored.size) writeUnhealthySearchSources(fresh)
+			fresh.keys
+		}
+
+	fun markSearchSourceUnhealthy(sourceName: String, nowMillis: Long = System.currentTimeMillis()) {
+		if (sourceName.isBlank()) return
+		synchronized(unhealthySourcesLock) {
+			val updated = readUnhealthySearchSources()
+				.filterValues { nowMillis - it <= UNHEALTHY_SOURCE_TTL_MS } + (sourceName to nowMillis)
+			writeUnhealthySearchSources(updated)
+		}
+	}
+
+	fun clearSearchSourceUnhealthy(sourceName: String) {
+		synchronized(unhealthySourcesLock) {
+			val stored = readUnhealthySearchSources()
+			if (sourceName in stored) writeUnhealthySearchSources(stored - sourceName)
+		}
+	}
+
+	private fun readUnhealthySearchSources(): Map<String, Long> =
+		prefs.getStringSet(KEY_SEARCH_UNHEALTHY_SOURCES, emptySet()).orEmpty().mapNotNull { entry ->
+			val separator = entry.lastIndexOf('\t')
+			if (separator <= 0) return@mapNotNull null
+			val failedAt = entry.substring(separator + 1).toLongOrNull() ?: return@mapNotNull null
+			entry.substring(0, separator) to failedAt
+		}.toMap()
+
+	private fun writeUnhealthySearchSources(sources: Map<String, Long>) {
+		prefs.edit {
+			putStringSet(
+				KEY_SEARCH_UNHEALTHY_SOURCES,
+				sources.mapTo(HashSet(sources.size)) { (name, failedAt) -> "$name\t$failedAt" },
+			)
+		}
+	}
 
 	var isShizukuInstallerEnabled: Boolean
 		get() = prefs.getBoolean(KEY_SHIZUKU_INSTALLER, false)
@@ -1870,6 +1918,10 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
 		const val KEY_GLOBAL_SEARCH_NOVEL_SCOPE = "global_search_novel_scope"
 		const val KEY_SEARCH_PINNED_ONLY = "search_pinned_only"
 		const val KEY_SEARCH_LOCAL_ONLY = "search_local_only"
+		const val KEY_SEARCH_UNHEALTHY_SOURCES = "search_unhealthy_sources"
+
+		/** How long a failed source stays demoted in smart search: 7 days. */
+		const val UNHEALTHY_SOURCE_TTL_MS = 7L * 24 * 60 * 60 * 1000
 		const val KEY_SHIZUKU_INSTALLER = "shizuku_installer"
 		const val KEY_PRIVATE_INSTALLER = "private_installer"
 		const val KEY_APP_AUTO_UPDATE = "app_auto_update"

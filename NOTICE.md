@@ -53,11 +53,15 @@ apart and installed side by side.
    settings/strings) remains in the tree for now but has no reachable entry
    point; removing it wholesale is a later cleanup pass.
 
-7. **Trackers** (2026-12-29): SauceReader's trackers are only SauceTrack,
-   MangaUpdates and MyAnimeList. AniList, Kitsu, Shikimori, MangaBaka and
-   Comick were removed — their packages, auth screens, icons, deep links and
-   OAuth client registrations are deleted, and Mihon-backup restore now maps
-   only MyAnimeList and MangaUpdates entries (others are skipped). The
+7. **Trackers** (2026-12-29, Comick restored 2027-01-01): SauceReader's
+   trackers are SauceTracker, MangaUpdates, MyAnimeList and Comick. AniList,
+   Kitsu, Shikimori and MangaBaka were removed — their packages, auth screens,
+   icons, deep links and OAuth client registrations are deleted, and
+   Mihon-backup restore maps only MyAnimeList and MangaUpdates entries
+   (others are skipped). Comick uses its official OAuth Library API
+   (library:read/write + offline_access, PKCE) with SauceReader's own public
+   native client registration; upstream DropSauce's Comick code was restored
+   and adapted. The
    MangaUpdates tracker is new: it signs in with the user's MangaUpdates
    username/password against api.mangaupdates.com, stores only the session
    token (never the password), and syncs list status, chapter progress and

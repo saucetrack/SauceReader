@@ -10,6 +10,7 @@ import org.koitharu.kotatsu.core.nav.AppRouter
 class FavouritesContainerMenuProvider(
 	private val router: AppRouter,
 	private val onRandomClick: () -> Unit,
+	private val onMergeDuplicatesClick: () -> Unit,
 ) : MenuProvider {
 
 	override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -23,6 +24,8 @@ class FavouritesContainerMenuProvider(
 			}
 
 			R.id.action_random -> onRandomClick()
+
+			R.id.action_merge_duplicates -> onMergeDuplicatesClick()
 
 			else -> return false
 		}

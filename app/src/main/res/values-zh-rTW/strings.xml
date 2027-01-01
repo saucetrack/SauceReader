@@ -208,18 +208,9 @@
     <string name="create_backup">建立資料備份</string>
     <string name="restore_backup">還原備份</string>
     <string name="create_backup_summary">將書庫、歷史紀錄與設定儲存至檔案</string>
-    <string name="restore_from_tachiyomi">從 Tachiyomi / Mihon 還原</string>
-    <string name="restore_tachiyomi_summary">匯入 Tachiyomi 或 Mihon 建立的備份檔</string>
     <string name="periodic_backups_summary">依排程自動建立備份</string>
     <string name="other_apps">其他應用程式</string>
-    <string name="export_to_mihon">匯出為 Mihon 格式</string>
-    <string name="export_to_mihon_summary">將收藏與閱讀進度儲存為 Mihon 備份檔</string>
     <string name="export_to_mihon_done">已匯出 %1$d 部作品</string>
-    <string name="export_to_mihon_done_partial">已匯出 %1$d 部作品，略過 %2$d 部無對應 Mihon 擴充功能的作品</string>
-    <string name="migrate_from_kotatsu">遷移 Kotatsu 書庫</string>
-    <string name="migrate_from_kotatsu_summary">將還原的 Kotatsu 備份轉移至已安裝的擴充功能</string>
-    <string name="migrate_from_kotatsu_confirm">這會將您還原的 Kotatsu 書庫轉移至對應的已安裝擴充功能，並保留收藏、歷史紀錄、書籤與追蹤紀錄。過程很快，每部作品的章節將在首次開啟時載入。請先安裝對應的擴充功能，是否繼續？</string>
-    <string name="kotatsu_migration_running">正在遷移 Kotatsu 書庫…</string>
     <string name="kotatsu_migration_progress">遷移中… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">遷移完成</string>
     <string name="kotatsu_migration_result">已轉換 %1$d / %2$d 部作品</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">僅漫畫</string>
     <string name="novels_only">僅小說</string>
     <string name="store_kind_mixed">漫畫與小說</string>
-    <string name="stores_supported_kinds_note">本應用程式支援 Mihon 漫畫擴充功能、Tsundoku 小說擴充功能與 LNReader 小說外掛。新增倉庫索引網址後，系統會自動辨識類型。</string>
     <string name="no_novel_extension_installed">找不到小說擴充功能</string>
     <string name="random">隨機</string>
     <string name="categories_delete_confirm">確定要刪除選取的收藏分類嗎？\n分類中的所有作品將會遺失且無法復原。</string>
@@ -804,8 +794,6 @@
     <string name="onboarding_sync_title">同步與還原</string>
     <string name="onboarding_sync_description">登入 Google 帳號以跨裝置同步書庫，或還原備份檔接續先前的進度。</string>
     <string name="onboarding_restore_description">還原備份檔以接續先前的進度。</string>
-    <string name="onboarding_restore_dropsauce">還原 Kotatsu 備份</string>
-    <string name="onboarding_restore_tachiyomi">還原 Tachi 收藏</string>
     <string name="onboarding_visit_website">造訪網站</string>
     <string name="onboarding_default_destination">使用應用程式預設儲存空間</string>
     <string name="onboarding_full_black_oled">OLED 純黑模式</string>
@@ -943,7 +931,6 @@
     <string name="show_pages_thumbs">顯示頁面縮圖</string>
     <string name="show_pages_thumbs_summary">在詳細畫面中顯示「頁面」分頁</string>
     <string name="error_no_data_received">未從伺服器收到任何資料</string>
-    <string name="unsupported_backup_message">請選取有效的 DropSauce 或 Mihon 備份檔案</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d 時</string>
     <!-- Short minutes format pattern -->
@@ -1265,7 +1252,6 @@
     <string name="details_ui_expressive">置中排版</string>
     <string name="details_ui_compact">精簡排版</string>
     <string name="details_backdrop">將大型封面設為背景</string>
-    <string name="details_backdrop_summary">在頂部顯示大型封面作為背景圖片（類似 Tachiyomi）</string>
     <string name="details_backdrop_blur">背景模糊</string>
     <string name="details_backdrop_blur_none">無</string>
     <string name="details_backdrop_blur_light">輕微</string>

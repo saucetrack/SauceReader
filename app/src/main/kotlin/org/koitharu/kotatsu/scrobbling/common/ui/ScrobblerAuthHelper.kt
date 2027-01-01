@@ -7,6 +7,7 @@ import androidx.core.net.toUri
 import org.koitharu.kotatsu.scrobbling.common.domain.ScrobblerRepositoryMap
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerService
 import org.koitharu.kotatsu.scrobbling.common.domain.model.ScrobblerUser
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.scrobbling.mangaupdates.ui.MangaUpdatesAuthActivity
 import org.koitharu.kotatsu.scrobbling.saucetrack.ui.SauceTrackAuthActivity
 import javax.inject.Inject
@@ -37,6 +38,11 @@ class ScrobblerAuthHelper @Inject constructor(
 				context.startActivity(Intent(context, MangaUpdatesAuthActivity::class.java))
 
 			else -> {
+				if (scrobbler == ScrobblerService.COMICK &&
+					context.getString(R.string.comick_clientId).isBlank()
+				) {
+					error("Comick sign-in is not set up yet in this build")
+				}
 				val repository = repositoriesMap[scrobbler]
 				val intent = Intent(Intent.ACTION_VIEW)
 				intent.data = repository.oauthUrl.toUri()

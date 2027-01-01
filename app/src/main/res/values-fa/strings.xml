@@ -207,18 +207,9 @@
     <string name="create_backup">ساخت فایل پشتیبان</string>
     <string name="restore_backup">بازیابی پشتیبان</string>
     <string name="create_backup_summary">ذخیرهٔ کتابخانه، تاریخچه و تنظیمات در یک فایل</string>
-    <string name="restore_from_tachiyomi">بازیابی از Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">درون‌ریزی فایل پشتیبان ساخته‌شده در Tachiyomi یا Mihon</string>
     <string name="periodic_backups_summary">ساخت خودکار فایل پشتیبان طبق برنامهٔ زمانی</string>
     <string name="other_apps">برنامه‌های دیگر</string>
-    <string name="export_to_mihon">برون‌ریزی برای Mihon</string>
-    <string name="export_to_mihon_summary">ذخیرهٔ علاقه‌مندی‌ها و پیشرفت مطالعه به‌عنوان فایل پشتیبان Mihon</string>
     <string name="export_to_mihon_done">%1$d عنوان برون‌ریزی شد</string>
-    <string name="export_to_mihon_done_partial">%1$d عنوان برون‌ریزی شد، %2$d مورد بدون افزونهٔ Mihon رد شد</string>
-    <string name="migrate_from_kotatsu">انتقال کتابخانهٔ Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">انتقال پشتیبان بازیابی‌شدهٔ Kotatsu به افزونه‌های نصب‌شده</string>
-    <string name="migrate_from_kotatsu_confirm">این کار کتابخانهٔ بازیابی‌شده از Kotatsu را همراه با علاقه‌مندی‌ها، تاریخچه، نشانک‌ها و وضعیت ردیابی به افزونه‌های هم‌خوان نصب‌شده منتقل می‌کند. فقط چند لحظه طول می‌کشد و فصل‌های هر مانگا در اولین باز کردن بارگذاری می‌شوند. ابتدا افزونه‌های لازم را نصب کنید. ادامه می‌دهید؟</string>
-    <string name="kotatsu_migration_running">در حال انتقال کتابخانهٔ Kotatsu…</string>
     <string name="kotatsu_migration_progress">در حال انتقال… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">انتقال پایان یافت</string>
     <string name="kotatsu_migration_result">%1$d از %2$d مانگا تبدیل شد</string>
@@ -450,7 +441,6 @@
     <string name="manga_only">فقط مانگا</string>
     <string name="novels_only">فقط رمان</string>
     <string name="store_kind_mixed">مانگا و رمان</string>
-    <string name="stores_supported_kinds_note">این برنامه از افزونه‌های مانگای Mihon، افزونه‌های رمان Tsundoku و پلاگین‌های رمان LNReader پشتیبانی می‌کند. نشانی فهرست فروشگاه را اضافه کنید تا نوع آن به‌صورت خودکار تشخیص داده شود.</string>
     <string name="no_novel_extension_installed">هیچ افزونهٔ رمانی پیدا نشد</string>
     <string name="random">تصادفی</string>
     <string name="categories_delete_confirm">مطمئن هستید که می‌خواهید دسته‌بندی‌های انتخاب‌شده را حذف کنید؟\nهمهٔ مانگاهای داخل آن‌ها حذف می‌شوند و این کار قابل بازگشت نیست.</string>
@@ -803,8 +793,6 @@
     <string name="onboarding_sync_title">همگام‌سازی و بازیابی</string>
     <string name="onboarding_sync_description">برای همگام‌سازی کتابخانه بین دستگاه‌ها با Google وارد شوید، یا یک فایل پشتیبان را بازیابی کنید تا از ادامه بخوانید.</string>
     <string name="onboarding_restore_description">یک فایل پشتیبان را بازیابی کنید تا از ادامه بخوانید.</string>
-    <string name="onboarding_restore_dropsauce">بازیابی پشتیبان Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">بازیابی علاقه‌مندی‌های Tachi</string>
     <string name="onboarding_visit_website">مشاهدهٔ وب‌سایت</string>
     <string name="onboarding_default_destination">استفاده از حافظهٔ پیش‌فرض برنامه</string>
     <string name="onboarding_full_black_oled">سیاه مطلق برای OLED</string>
@@ -944,7 +932,6 @@
     <string name="show_pages_thumbs">نمایش تصویر کوچک صفحه‌ها</string>
     <string name="show_pages_thumbs_summary">فعال کردن تب «صفحه‌ها» در صفحهٔ جزئیات</string>
     <string name="error_no_data_received">هیچ داده‌ای از سرور دریافت نشد</string>
-    <string name="unsupported_backup_message">لطفاً یک فایل پشتیبان معتبر DropSauce یا Mihon انتخاب کنید</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d ساعت</string>
     <!-- Short minutes format pattern -->
@@ -1268,7 +1255,6 @@
     <string name="details_ui_expressive">متمرکز</string>
     <string name="details_ui_compact">فشرده</string>
     <string name="details_backdrop">تصویر جلد بزرگ در پس‌زمینه</string>
-    <string name="details_backdrop_summary">نمایش تصویر جلد بزرگ در بالای صفحه به‌عنوان پس‌زمینه (شبیه Tachiyomi)</string>
     <string name="details_backdrop_blur">محوشدگی پس‌زمینه</string>
     <string name="details_backdrop_blur_none">هیچ‌کدام</string>
     <string name="details_backdrop_blur_light">ملایم</string>

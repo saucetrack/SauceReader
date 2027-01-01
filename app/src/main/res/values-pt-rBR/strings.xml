@@ -208,18 +208,9 @@
     <string name="create_backup">Criar backup</string>
     <string name="restore_backup">Restaurar backup</string>
     <string name="create_backup_summary">Salve sua biblioteca, histórico e configurações em um arquivo</string>
-    <string name="restore_from_tachiyomi">Restaurar do Tachiyomi/Mihon</string>
-    <string name="restore_tachiyomi_summary">Importar um backup criado no Tachiyomi ou Mihon</string>
     <string name="periodic_backups_summary">Criar backups automaticamente em intervalos definidos</string>
     <string name="other_apps">Outros apps</string>
-    <string name="export_to_mihon">Exportar para o Mihon</string>
-    <string name="export_to_mihon_summary">Salve seus favoritos e progresso de leitura como um arquivo de backup do Mihon</string>
     <string name="export_to_mihon_done">%1$d títulos exportados</string>
-    <string name="export_to_mihon_done_partial">%1$d títulos exportados, %2$d ignorados sem extensão do Mihon</string>
-    <string name="migrate_from_kotatsu">Migrar biblioteca do Kotatsu</string>
-    <string name="migrate_from_kotatsu_summary">Mover um backup restaurado do Kotatsu para suas extensões instaladas</string>
-    <string name="migrate_from_kotatsu_confirm">Isso move sua biblioteca restaurada do Kotatsu para as extensões compatíveis instaladas, mantendo favoritos, histórico, marcadores e rastreamento. Leva só um instante — os capítulos de cada mangá serão carregados na primeira vez que você abri-lo. Instale as extensões compatíveis primeiro. Continuar?</string>
-    <string name="kotatsu_migration_running">Migrando biblioteca do Kotatsu…</string>
     <string name="kotatsu_migration_progress">Migrando… %1$d/%2$d</string>
     <string name="kotatsu_migration_complete">Migração concluída</string>
     <string name="kotatsu_migration_result">%1$d de %2$d mangás convertidos</string>
@@ -451,7 +442,6 @@
     <string name="manga_only">Apenas mangás</string>
     <string name="novels_only">Apenas novels</string>
     <string name="store_kind_mixed">Mangás e novels</string>
-    <string name="stores_supported_kinds_note">Este app é compatível com extensões de mangá do Mihon, extensões de novel do Tsundoku e plugins de novel do LNReader. Adicione a URL do índice da loja e o tipo será detectado automaticamente.</string>
     <string name="no_novel_extension_installed">Nenhuma extensão de novel encontrada</string>
     <string name="random">Aleatória</string>
     <string name="categories_delete_confirm">Tem certeza de que deseja excluir as categorias favoritas selecionadas?\nTodos os mangás delas serão perdidos e isso não pode ser desfeito.</string>
@@ -805,8 +795,6 @@
     <string name="onboarding_sync_title">Sincronização e restauração</string>
     <string name="onboarding_sync_description">Entre com o Google para sincronizar sua biblioteca entre dispositivos ou restaure um backup para continuar de onde parou.</string>
     <string name="onboarding_restore_description">Restaure um backup para continuar de onde parou.</string>
-    <string name="onboarding_restore_dropsauce">Restaurar backup do Kotatsu</string>
-    <string name="onboarding_restore_tachiyomi">Restaurar favoritos do Tachi</string>
     <string name="onboarding_visit_website">Visitar site</string>
     <string name="onboarding_default_destination">Usando armazenamento padrão do app</string>
     <string name="onboarding_full_black_oled">Preto puro para OLED</string>
@@ -946,7 +934,6 @@
     <string name="show_pages_thumbs">Mostrar miniaturas das páginas</string>
     <string name="show_pages_thumbs_summary">Ativar a aba \"Páginas\" na tela de detalhes</string>
     <string name="error_no_data_received">Nenhum dado recebido do servidor</string>
-    <string name="unsupported_backup_message">Selecione um arquivo de backup válido do DropSauce ou Mihon</string>
     <!-- Short hours format pattern -->
     <string name="hours_short">%d h</string>
     <!-- Short minutes format pattern -->
@@ -1273,7 +1260,6 @@
     <string name="details_ui_expressive">Centralizado</string>
     <string name="details_ui_compact">Compacto</string>
     <string name="details_backdrop">Usar capa grande como fundo</string>
-    <string name="details_backdrop_summary">Exibir uma imagem grande da capa no topo como fundo (estilo Tachiyomi)</string>
     <string name="details_backdrop_blur">Desfoque do fundo</string>
     <string name="details_backdrop_blur_none">Nenhum</string>
     <string name="details_backdrop_blur_light">Leve</string>

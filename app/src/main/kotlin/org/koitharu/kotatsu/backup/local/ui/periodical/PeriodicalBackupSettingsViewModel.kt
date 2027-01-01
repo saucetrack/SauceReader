@@ -7,6 +7,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import org.koitharu.kotatsu.R
 import org.koitharu.kotatsu.backup.local.domain.BackupUtils
 import org.koitharu.kotatsu.backup.local.domain.ExternalBackupStorage
 import org.koitharu.kotatsu.core.prefs.AppSettings
@@ -37,9 +38,14 @@ class PeriodicalBackupSettingsViewModel @Inject constructor(
 	private fun updateBackupsDirectory() = launchJob(Dispatchers.Default) {
 		val dir = settings.periodicalBackupDirectory
 		backupsDirectory.value = if (dir != null) {
+			// Null here means the picked folder lost write access; the worker falls back to the
+			// app folder, and the warning icon invites picking a folder again.
 			dir.toUserFriendlyString()
 		} else {
-			BackupUtils.getAppBackupDir(appContext).path
+			appContext.getString(
+				R.string.backups_internal_fallback,
+				BackupUtils.getAppBackupDir(appContext).path,
+			)
 		}
 	}
 
