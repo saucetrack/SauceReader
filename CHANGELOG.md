@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.14 (2027-01-01)
+
 - The big update: merge duplicate favourites into one entry (you confirm every merge), an Upcoming estimate for when the next chapter is likely, two-way tracker sync that only ever moves progress forward, and import your library from SauceTracker in the background with progress notifications.
 - New Comick tracker alongside SauceTracker, MangaUpdates and MyAnimeList, with bulk tracking, auto-track and two-way sync.
 - SauceTracker recommendations rail in Explore, a shareable Reading Recap image from your stats, and extension health shown in smart search.

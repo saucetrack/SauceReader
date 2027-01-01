@@ -1,0 +1,2 @@
+- The big update: merge duplicate favourites into one entry (you confirm every merge), an Upcoming estimate for when the next chapter is likely, two-way tracker sync that only ever moves progress forward, and import your library from SauceTracker in the background with progress notifications.
+- New Comick tracker alongside SauceTracker, MangaUpdates and MyAnimeList, with bulk tracking, auto-track and two-way sync.
